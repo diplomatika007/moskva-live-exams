@@ -407,7 +407,7 @@ const V_BANK={
  m('Слайд 3','С какого звания становится доступно вступление в отдел?',['Стажёр','Рекламный агент','Редактор','Корреспондент'],2,'Вступление в отдел доступно после достижения звания «Редактор».'),
  m('Слайд 9','На какую должность принимают нового сотрудника?',['Рекламный агент','Стажёр','Редактор','Ведущий эфиров'],1,'Новый сотрудник принимается на должность «Стажёр».'),
  m('Слайд 9','Какая первоочередная задача стажёра?',['Провести первый эфир','Достигнуть звания «Редактор» и вступить в отдел','Написать статью в газету','Набрать 10 объявлений'],1,'Первоочередная задача — стать Редактором и вступить в один из отделов.'),
- m('Слайд 9','За сколько дней стажёр должен достигнуть звания «Редактор»?',['3 дня','7 дней','14 дней','30 дней'],1,'На это даётся семь дней.'),
+ m('Слайд 9','За сколько дней стажёр должен достигнуть звания «Редактор»?',['3 дня','5 дней','7 дней','14 дней'],1,'Стажировка длится пять дней.'),
  m('Слайд 8','Рабочий график с понедельника по пятницу:',['8:00–18:00','9:00–20:00','10:00–18:00','9:00–18:00'],1,'С понедельника по пятницу — с 9:00 до 20:00.'),
  m('Слайд 8','Когда обеденный перерыв?',['12:00–13:00','13:00–14:00','14:00–15:00','Когда удобно'],1,'Обед с 13:00 до 14:00.'),
  m('Слайд 8','Какой день — выходной?',['Суббота','Воскресенье','Понедельник','Выходных нет'],1,'Воскресенье — выходной.'),
@@ -433,8 +433,8 @@ const V_BANK={
  m('Слайд 5','От чего зависит вознаграждение в Отделе мероприятий?',['От стажа','От сложности и успешности мероприятия','От количества гостей','Оно фиксированное'],1,'Вознаграждение напрямую зависит от сложности и успешности проведённого мероприятия.')
 ],
 3:[
- m('Слайд 9','Что будет, если не стать Редактором за 7 дней?',['Выговор','Продление срока на неделю','Увольнение и чёрный список на 14 дней','Понижение до стажёра'],2,'Увольнение и занесение в чёрный список компании сроком на четырнадцать дней.'),
- m('Слайд 9','Возможно ли исключение из правила о 7 днях?',['Нет, никогда','Да — только по личному одобрению руководства','Да, автоматически при болезни','Да, по просьбе стажёра'],1,'Исключение возможно только по личному одобрению руководства.'),
+ m('Слайд 9','Что будет, если не стать Редактором за 5 дней?',['Выговор','Продление срока на неделю','Увольнение и чёрный список на 14 дней','Понижение до стажёра'],2,'Увольнение и занесение в чёрный список компании сроком на четырнадцать дней.'),
+ m('Слайд 9','Возможно ли исключение из правила о 5 днях стажировки?',['Нет, никогда','Да — только по личному одобрению руководства','Да, автоматически при болезни','Да, по просьбе стажёра'],1,'Исключение возможно только по личному одобрению руководства.'),
  m('Слайд 8','Самовольный уход в отпуск или его продление без предупреждения — это:',['Мелкое нарушение','Повод для предупреждения','Грубое нарушение, ведущее к расторжению контракта','Допустимо при уважительной причине'],2,'Это грубое нарушение, ведущее к расторжению контракта.'),
  m('Слайд 8','Что из этого ЗАПРЕЩЕНО по требованиям к внешнему виду?',['Однотонная обувь','Дневной макияж','Спортивная одежда','Аккуратные аксессуары'],2,'Запрещены спортивная и пляжная одежда, шорты, рваная одежда.'),
  m('Слайд 8','Можно ли носить головной убор в помещении?',['Да','Только кепку','Нет, запрещено','Только старшему составу'],2,'Маски и головные уборы в помещении запрещены.'),
@@ -572,7 +572,7 @@ function start(){
   app.innerHTML=`<h2>Выбери экзамен</h2><div class="tests">${Object.values(TESTS).map(t=>`<button class="tcard${t.ready?'':' off'}" data-t="${t.key}" ${t.ready?'':'disabled'}>
     <span class="tname">${esc(t.name)}</span><span class="tdesc">${esc(t.desc)}</span>
     <span class="tmeta">${t.ready?esc(t.total+' заданий · проход '+t.pass+' · '+t.mins+' мин'):'Скоро'}</span></button>`).join('')}</div>
-    <button class="trcard" id="trc"><span><span class="tname">Тренажёр ППО</span><span class="tdesc">Цены, номера, округление — задания каждый раз новые. Без кода, без оценки, с подсказкой после каждого ответа.</span></span><span class="tgo">Тренироваться →</span></button>
+    <button class="trcard" id="trc"><span><span class="tname">Тренажёр ППО</span><span class="tdesc">Запись сумм, проверка чужой редактуры, поиск ошибок, буквы номеров. Задания не повторяют экзамен. Без кода и без оценки, с подсказкой после каждого ответа.</span></span><span class="tgo">Тренироваться →</span></button>
     ${owner?'<div id="own"></div>':''}`;
   app.querySelectorAll('.tcard[data-t]').forEach(b=>b.onclick=()=>{ if(TESTS[b.dataset.t].ready) gate(b.dataset.t); });
   document.getElementById('trc').onclick=()=>{ TR={topic:'all',n:0,ok:0,streak:0}; trainNext(); };
@@ -798,36 +798,65 @@ function render(){
 }
 
 let TR=null, TQ=null, TA=null, TO=null, TD=false;
+// Тренажёр: свои форматы заданий и свои товары — не повторяет экзамен.
+const T_ITEMS=['мужские часы','кожаную куртку','спортивный костюм','солнцезащитные очки','женскую сумку','рюкзак','кроссовки','гитару','зимнюю куртку','наушники'];
+const T_PRICES=[150000,200000,250000,300000,450000,500000,750000,1000000,1200000,1500000,2000000,2500000,3000000,4500000,7000000,12000000,15000000];
+const T_TOP={price:'Запись суммы',check:'Проверь коллегу',spot:'Найди ошибку',letters:'Буквы номеров'};
+const T_CATS={start:'Начало объявления',punct:'Знаки препинания',price:'Цена / бюджет',item:'Товар / гос. номер'};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function shortOf(v){ const f=x=>String(x).replace('.',pick([',','.'])); return v>=1e6?(f(v/1e6)+pick(['кк','кк',' млн'])):(f(v/1e3)+pick(['к','к',' тыс'])); }
+function tAd(){ const plate=Math.random()<0.25, buy=Math.random()<0.4;
+  const a={buy, plate, item:pick(T_ITEMS), free:Math.random()<0.2, v:pick(T_PRICES)};
+  if(plate){ const L=()=>OKL[ri(0,OKL.length-1)]; a.pl=[L(),String(ri(100,999)),L()+L(),String(ri(10,199))]; a.free=true; }
+  return a; }
+function tStr(a,m){ // m — одна намеренная ошибка (или ничего)
+  let verb=a.buy?'Куплю':'Продам'; if(m==='start') verb=verb.toLowerCase();
+  let what=a.plate?('г/н '+(m==='noru'?'':'RU ')+(m==='lowpl'?(a.pl[0]+a.pl[1]+a.pl[2]).toLowerCase():a.pl[0]+a.pl[1]+a.pl[2])+'/'+a.pl[3]):a.item;
+  let key=a.buy?'Бюджет':'Цена'; if(m==='swap') key=a.buy?'Цена':'Бюджет';
+  let val=a.free?(a.buy?'Свободный':'Договорная'):(m==='short'?shortOf(a.v):m==='nodots'?String(a.v)+' рублей':m==='norub'?fmt(a.v):fmt(a.v)+' рублей');
+  return verb+' '+what+'. '+key+(m==='colon'?' ':': ')+val+(m==='dot'?'':'.'); }
+const T_MUT={start:['start','Объявление начинается с заглавной буквы.'],dot:['punct','В конце объявления ставится точка.'],colon:['punct','После «Цена» / «Бюджет» ставится двоеточие.'],
+  norub:['price','После суммы пишется «рублей».'],nodots:['price','Сумма пишется с точками: 1.500.000.'],short:['price','Сокращения «к», «кк», «млн» расписываются полностью.'],swap:['price','При покупке пишут «Бюджет», при продаже — «Цена».'],
+  noru:['item','Перед гос. номером ставится код страны RU.'],lowpl:['item','Буквы гос. номера — заглавные.']};
+function tMuts(a){ return Object.keys(T_MUT).filter(k=>a.plate?!['norub','nodots','short'].includes(k):!['noru','lowpl'].includes(k)&&!(a.free&&['norub','nodots','short'].includes(k))); }
+function tRaw(a){ return (a.buy?'куплю ':'продам ')+(a.plate?('номер '+(a.pl[0]+a.pl[1]+a.pl[2]).toLowerCase()+' '+a.pl[3]+' регион'):a.item+(a.free?'':' '+shortOf(a.v))); }
+const TGEN={
+  price:()=>{ const v=pick(T_PRICES), s=shortOf(v); return {t:'num',q:'Игрок указал сумму «'+s+'». Как она будет записана в эфире? Напиши только число.',ans:fmt(v),why:'«к» — тысячи, «кк» и «млн» — миллионы; разряды разделяются точками: '+fmt(v)+' рублей (1.5).'}; },
+  check:()=>{ const a=tAd(); const ok=Math.random()<0.4; const m=ok?null:pick(tMuts(a)); const good=tStr(a,null);
+    return {t:'mc',q:'Коллега отредактировал объявление. Всё верно?',raw:tRaw(a),ad:tStr(a,m),o:['Всё верно, в эфир','Есть ошибка'],a:ok?0:1,ans:good,
+      why:ok?'Объявление оформлено правильно.':T_MUT[m][1]+' Правильно: '+good}; },
+  spot:()=>{ const a=tAd(); const m=pick(tMuts(a)); const cat=T_MUT[m][0]; const others=shuf(Object.keys(T_CATS).filter(k=>k!==cat)).slice(0,3); const opts=shuf([cat].concat(others));
+    return {t:'mc',q:'В отредактированном объявлении ровно одна ошибка. Где она?',ad:tStr(a,m),o:opts.map(k=>T_CATS[k]),a:opts.indexOf(cat),ans:tStr(a,null),why:T_MUT[m][1]+' Правильно: '+tStr(a,null)}; },
+  letters:()=>{ const bad=Math.random()<0.6; const one=bad?pick(BADL.split('')):pick(OKL.split('')); const rest=shuf((bad?OKL:BADL).split('')).slice(0,3); const o=shuf([one].concat(rest));
+    return {t:'mc',q:bad?'Какая из букв НЕ может быть в российском гос. номере?':'Какая из букв МОЖЕТ быть в российском гос. номере?',o,a:o.indexOf(one),ans:one,why:'В номерах только буквы, похожие на латиницу: '+OKL.split('').join(', ')+' (раздел 9, п. 11.22).'}; }
+};
 function trainNext(){
-  const keys=TR.topic==='all'?GEN_KEYS:[TR.topic];
-  const nm=keys[Math.floor(Math.random()*keys.length)];
-  TQ=genQ(nm,GEN[nm].make()); TQ.gk=nm; TA=null; TD=false; TO=TQ.o?shuf(TQ.o.map((_,i)=>i)):null; trainRender();
+  const keys=TR.topic==='all'?Object.keys(TGEN):[TR.topic];
+  const k=pick(keys); TQ=TGEN[k](); TQ.k=k; TA=null; TD=false; TO=TQ.o?shuf(TQ.o.map((_,i)=>i)):null; trainRender();
 }
-function trainCheck(q,v){ if(v===null||v===undefined||String(v).trim()==='') return false; if(q.t==='ed') return firstUpper(v)&&q.ans.some(a=>norm(a)===norm(v)); return v===q.a; }
+function trainCheck(q,v){ if(v===null||v===undefined||String(v).trim()==='') return false;
+  if(q.t==='num') return String(v).trim().replace(/\s*(рублей|руб\.?|р\.?)\s*\.?$/i,'').replace(/\s/g,'')===q.ans; return v===q.a; }
 function trainRender(){
   const q=TQ; step=-1;
-  const chips=[['all','Все темы']].concat(GEN_KEYS.map(k=>[k,GEN_NAMES[k]])).map(([k,n])=>`<button class="chip${TR.topic===k?' on':''}" data-k="${k}">${esc(n)}</button>`).join('');
-  let body='';
-  if(q.t!=='ed'){
-    body=(q.t==='vd'?`<div class="ad">${esc(q.ad)}</div>`:'')+`<div class="opts" role="radiogroup" aria-label="Варианты ответа">`+
-      TO.map(oi=>{ let cls=TA===oi?' sel':''; if(TD){ if(oi===q.a) cls=' good'; else if(TA===oi) cls=' wrong'; }
+  const chips=[['all','Все']].concat(Object.entries(T_TOP)).map(([k,n])=>`<button class="chip${TR.topic===k?' on':''}" data-k="${k}">${esc(n)}</button>`).join('');
+  let body=(q.raw?`<div class="a" style="margin:0 0 6px;color:var(--mut)">Подали:</div><div class="ad" style="opacity:.75">${esc(q.raw)}</div><div class="a" style="margin:0 0 6px;color:var(--mut)">Стало после редакции:</div>`:'')+(q.ad?`<div class="ad">${esc(q.ad)}</div>`:'');
+  if(q.t==='mc'){
+    body+=`<div class="opts" role="radiogroup" aria-label="Варианты ответа">`+TO.map(oi=>{ let cls=TA===oi?' sel':''; if(TD){ if(oi===q.a) cls=' good'; else if(TA===oi) cls=' wrong'; }
         return `<label class="opt${cls}"><input type="radio" name="o" value="${oi}" ${TA===oi?'checked':''} ${TD?'disabled':''}><span>${esc(q.o[oi])}</span></label>`; }).join('')+`</div>`;
   } else {
-    body=`<div class="ad">${esc(q.ad)}</div><label class="f" for="ta">Твоя редакция</label>
-    <textarea id="ta" placeholder="Напиши объявление так, как оно выйдет в эфир" ${TD?'readonly':''}>${esc(TA||'')}</textarea>`;
+    body+=`<label class="f" for="ta">Твой ответ</label><input type="text" id="ta" inputmode="decimal" autocomplete="off" placeholder="например, 1.000.000" value="${esc(TA||'')}" ${TD?'readonly':''}>`;
   }
-  const title=q.t==='vd'?'Что делаешь с этим объявлением?':q.t==='ed'?'Отредактируй объявление':esc(q.q);
   const ok=TD&&trainCheck(q,TA);
-  const res=TD?`<div class="trres ${ok?'ok':'bad'}"><b>${ok?'Верно!':'Ошибка'}</b>${ok?'':`<div>Правильно: <b>${esc(q.t==='ed'?q.ans[0]:q.o[q.a])}</b></div>`}<div class="why">${esc(q.tag)}. ${esc(q.why||'')}</div></div>`:'';
+  const res=TD?`<div class="trres ${ok?'ok':'bad'}"><b>${ok?'Верно!':'Ошибка'}</b>${ok||q.k==='check'||q.k==='spot'?'':`<div>Правильно: <b>${esc(q.ans)}</b></div>`}<div class="why">${esc(q.why)}</div></div>`:'';
   app.innerHTML=`<div class="meta"><span>Тренажёр ППО · без оценки</span><span>решено ${TR.n} · верно ${TR.ok}${TR.streak>=3?' · серия '+TR.streak+' 🔥':''}</span></div>
   <div class="chips trchips">${chips}</div>
-  <div class="tags"><span class="tag lv lv${q.lv}">${LV[q.lv]}</span><span class="tag">${esc(GEN_NAMES[q.gk]||'')}</span></div>
-  <h2>${title}</h2>${body}${res}<p class="err" id="er"></p>
+  <div class="tags"><span class="tag">${esc(T_TOP[q.k])}</span></div>
+  <h2>${esc(q.q)}</h2>${body}${res}<p class="err" id="er"></p>
   <div class="nav"><button id="tx">К экзаменам</button><button class="go" id="tn">${TD?'Следующее задание':'Проверить'}</button></div>`;
   app.querySelectorAll('.trchips .chip').forEach(c=>c.onclick=()=>{ TR.topic=c.dataset.k; trainNext(); });
   if(!TD){
     app.querySelectorAll('input[name=o]').forEach(r=>r.addEventListener('change',()=>{ TA=+r.value; app.querySelectorAll('.opt').forEach(l=>l.classList.toggle('sel',l.contains(r))); }));
-    const ta=document.getElementById('ta'); if(ta){ ta.addEventListener('input',()=>{ TA=ta.value; }); ta.focus(); }
+    const ta=document.getElementById('ta'); if(ta){ ta.addEventListener('input',()=>{ TA=ta.value; }); ta.addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('tn').click(); }); ta.focus(); }
   }
   document.getElementById('tx').onclick=()=>{ TR=null; start(); };
   document.getElementById('tn').onclick=()=>{
