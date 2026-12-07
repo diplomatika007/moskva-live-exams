@@ -94,6 +94,23 @@ select{width:100%;font:16px "Golos Text",sans-serif;color:var(--ink);background:
 .acode{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px dashed var(--red);border-radius:10px;background:var(--card)}
 .acode span{font:600 17px ui-monospace,Menlo,monospace;letter-spacing:.05em;flex:1;overflow-wrap:anywhere}
 .iss{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:14px}
+.ppl{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.ppl li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.ppl .q{font-weight:600}.ppl .a{font-size:13px;color:var(--mut)}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pchip{font-size:13px;border-radius:99px;padding:4px 10px;border:1px solid var(--line)}
+.pchip.ok{border-color:color-mix(in srgb,var(--ok) 55%,transparent);color:var(--ok)}.pchip.bad{border-color:color-mix(in srgb,var(--red) 55%,transparent);color:var(--red)}
+.pchip b{color:var(--ink);font-weight:600}
+.trcard{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;margin-top:12px;text-align:left;padding:16px 18px;min-height:0;border-radius:14px;border:1px dashed color-mix(in srgb,var(--red) 55%,var(--line));background:var(--soft);cursor:pointer}
+.trcard:hover{border-style:solid;border-color:var(--red)}
+.trcard .tname{display:block;font:600 16px/1.2 Unbounded,sans-serif;margin-bottom:4px}.trcard .tdesc{display:block;font-size:14px;color:var(--mut);font-weight:400}
+.trcard .tgo{flex:none;color:var(--red);font-weight:600;font-size:14px}
+@media(max-width:560px){.trcard{flex-direction:column;align-items:flex-start}}
+.trchips{margin:10px 0 14px}
+.opt.good{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}.opt.wrong{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
+.trres{margin-top:14px;border-radius:12px;padding:12px 14px;border:1px solid var(--line);background:var(--soft);font-size:15px}
+.trres.ok{border-color:var(--ok)}.trres.ok>b:first-child{color:var(--ok)}.trres.bad{border-color:var(--red)}.trres.bad>b:first-child{color:var(--red)}
+.trres .why{font-size:13px;color:var(--mut);margin-top:6px}
 .stl{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .stl li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
 .stl .q{font-size:14px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
@@ -313,13 +330,42 @@ const SALT='mlive-ppo-2026';
 const fnv = str => { let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return h.toString(16).padStart(8,'0'); };
 const b64e = str => btoa(unescape(encodeURIComponent(str))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64d = str => decodeURIComponent(escape(atob(str.replace(/-/g,'+').replace(/_/g,'/'))));
-function makeCode(p){ const j=JSON.stringify(p); return 'PPO1.'+b64e(j)+'.'+fnv(j+SALT); }
-function readCode(c){
-  const m=String(c).trim().replace(/\s+/g,'').match(/^PPO1\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/);
-  if(!m) return {err:'Это не код результата. Он начинается с «PPO1.»'};
-  let j; try{ j=b64d(m[1]); }catch(e){ return {err:'Код повреждён — попроси прислать его ещё раз целиком.'}; }
-  if(fnv(j+SALT)!==m[2]) return {err:'Код изменён или повреждён — проверка не пройдена.'};
-  try{ return {p:JSON.parse(j)}; }catch(e){ return {err:'Код повреждён.'}; }
+const GEN_KEYS=['kk','k','plate','noprice','round','noreg'];
+const b64eB = u8 => { let s=''; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+const b64dB = str => { const s=atob(str.replace(/-/g,'+').replace(/_/g,'/')); const u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; };
+async function zip(u8,dir){ const cs=dir?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw'); const w=cs.writable.getWriter(); w.write(u8); w.close(); return new Uint8Array(await new Response(cs.readable).arrayBuffer()); }
+// Короткий код: компактный массив вместо объекта, верные ответы в редактуре без текста, сжатие deflate.
+async function makeCode(p){
+  const A=p.a.map(([id,r,v])=>{ id=String(id);
+    if(id.startsWith('g:')){ const [,nm,enc]=id.split(':'); let prm={}; try{ prm=JSON.parse(b64d(enc)); }catch(e){} const gi=GEN_KEYS.indexOf(nm); const q=GEN[nm]&&genQ(nm,prm);
+      return [-(gi+1), prm, q&&q.t==='ed'?(r?1:String(v??'')):(v??-1)]; }
+    const [lv,i]=id.replace(/^[VU]:/,'').split('-').map(Number); const q=qById(id);
+    return [lv*100+i, q&&q.t==='ed'?(r?1:String(v??'')):(v??-1)]; });
+  const arr=[2,p.tt,p.x||'',p.e?Math.round(p.e/60000):0,p.n,Math.round(Date.parse(p.d)/60000),p.v,p.s,p.t,A];
+  const raw=new TextEncoder().encode(JSON.stringify(arr));
+  let body, tag;
+  try{ body=b64eB(await zip(raw,true)); tag='MZ'; }catch(e){ body=b64eB(raw); tag='MJ'; }
+  return tag+'.'+body+'.'+fnv(body+SALT).slice(0,6);
+}
+async function readCode(c){
+  const s=String(c).trim().replace(/\s+/g,'');
+  let m=s.match(/^PPO1\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/);
+  if(m){ let j; try{ j=b64d(m[1]); }catch(e){ return {err:'Код повреждён — попроси прислать его ещё раз целиком.'}; }
+    if(fnv(j+SALT)!==m[2]) return {err:'Код изменён или повреждён — проверка не пройдена.'};
+    try{ return {p:JSON.parse(j)}; }catch(e){ return {err:'Код повреждён.'}; } }
+  m=s.match(/^(MZ|MJ)\.([A-Za-z0-9_-]+)\.([0-9a-f]{6})$/);
+  if(!m) return {err:'Это не код результата. Он начинается с «MZ.» (или «PPO1.» у старых).'};
+  if(fnv(m[2]+SALT).slice(0,6)!==m[3]) return {err:'Код изменён или повреждён — проверка не пройдена.'};
+  let arr; try{ let u=b64dB(m[2]); if(m[1]==='MZ') u=await zip(u,false); arr=JSON.parse(new TextDecoder().decode(u)); }catch(e){ return {err:'Код повреждён — попроси прислать его ещё раз целиком.'}; }
+  const [ver,tt,x,em,n,dm,v,sc,tot,A]=arr; const pre=tt==='P'?'':tt+':'; let calc=0;
+  const a=A.map(it=>{ let id,q,val;
+    if(it[0]<0){ const nm=GEN_KEYS[-it[0]-1]; id='g:'+nm+':'+b64e(JSON.stringify(it[1])); q=qById(id); val=it[2]; }
+    else { id=pre+Math.floor(it[0]/100)+'-'+(it[0]%100); q=qById(id); val=it[1]; }
+    let r=0, ans=val;
+    if(q&&q.t==='ed'){ if(val===1){ r=1; ans='(верно)'; } else { r=(firstUpper(val)&&q.ans.some(x2=>norm(x2)===norm(val)))?1:0; } }
+    else if(q){ r=(val===q.a)?1:0; if(val===-1) ans=null; }
+    calc+=r; return [id,r,ans]; });
+  return {p:{tt,x,e:em?em*60000:0,n,d:new Date(dm*60000).toISOString(),v,s:sc,t:tot,a},forged:calc!==sc};
 }
 const qById = id => { id=String(id); if(id.startsWith('g:')){ try{ const [,name,enc]=id.split(':'); return GEN[name]?genQ(name,JSON.parse(b64d(enc))):null; }catch(e){ return null; } }
   let bank=BANK; const mm=id.match(/^([VU]):(.*)$/); if(mm){ bank=mm[1]==='V'?V_BANK:U_BANK; id=mm[2]; }
@@ -522,8 +568,10 @@ function start(){
   app.innerHTML=`<h2>Выбери экзамен</h2><div class="tests">${Object.values(TESTS).map(t=>`<button class="tcard${t.ready?'':' off'}" data-t="${t.key}" ${t.ready?'':'disabled'}>
     <span class="tname">${esc(t.name)}</span><span class="tdesc">${esc(t.desc)}</span>
     <span class="tmeta">${t.ready?esc(t.total+' заданий · проход '+t.pass+' · '+t.mins+' мин'):'Скоро'}</span></button>`).join('')}</div>
+    <button class="trcard" id="trc"><span><span class="tname">Тренажёр ППО</span><span class="tdesc">Цены, номера, округление — задания каждый раз новые. Без кода, без оценки, с подсказкой после каждого ответа.</span></span><span class="tgo">Тренироваться →</span></button>
     ${owner?'<div id="own"></div>':''}`;
   app.querySelectorAll('.tcard[data-t]').forEach(b=>b.onclick=()=>{ if(TESTS[b.dataset.t].ready) gate(b.dataset.t); });
+  document.getElementById('trc').onclick=()=>{ TR={topic:'all',n:0,ok:0,streak:0}; trainNext(); };
   if(owner) ownerPanel();
 }
 
@@ -569,7 +617,7 @@ function ownerPanel(){
       <div id="iout"></div></div>
     <div class="obox"><h3>Проверить результат</h3>
       <label class="f" for="pc">Код результата от стажёра</label>
-      <textarea id="pc" placeholder="PPO1.…"></textarea>
+      <textarea id="pc" placeholder="MZ.…"></textarea>
       <p class="err" id="pe"></p>
       <div class="nav" style="margin-top:6px"><span></span><button class="go" id="pb">Проверить и сохранить</button></div></div>
    </div>
@@ -578,10 +626,21 @@ function ownerPanel(){
    <details class="fold" data-fold="res"${foldOpen('res')?' open':''}><summary><h3>Результаты</h3><span class="cnt" id="psc"></span><span class="chev" aria-hidden="true"></span></summary>
     <div class="chips" id="fc" style="margin-bottom:8px">${[['all','Все']].concat(Object.values(TESTS).map(t=>[t.key,t.name])).map(([k,n])=>`<button class="chip${filt===k?' on':''}" data-f="${k}">${esc(n)}</button>`).join('')}</div>
     <p class="hint" id="ps">Загружаю…</p><ol class="rev" id="pl"></ol></details>
+   <details class="fold" data-fold="ppl"${foldOpen('ppl')?' open':''}><summary><h3>Стажёры</h3><span class="cnt" id="pcnt"></span><span class="chev" aria-hidden="true"></span></summary>
+    <input type="text" id="pqs" placeholder="Поиск по имени" autocomplete="off" style="margin-bottom:10px">
+    <div id="pw"></div></details>
+   <details class="fold" data-fold="exp"${foldOpen('exp')?' open':''}><summary><h3>Выгрузка в таблицу</h3><span class="chev" aria-hidden="true"></span></summary>
+    <p class="hint" style="margin:0 0 10px">Берётся фильтр экзамена из «Результатов». «Скопировать» — потом вставь в Google Таблицы или Excel (Ctrl+V).</p>
+    <div class="nav" style="margin-top:0;justify-content:flex-start;align-items:center"><select id="xd" style="width:auto"><option value="7">За 7 дней</option><option value="30" selected>За 30 дней</option><option value="0">За всё время</option></select>
+     <button id="xc">Скопировать для таблицы</button><button id="xf">Скачать CSV</button></div><p class="hint" id="xm"></p></details>
    <details class="fold" data-fold="st"${foldOpen('st')?' open':''}><summary><h3>Частые ошибки</h3><span class="cnt" id="stc"></span><span class="chev" aria-hidden="true"></span></summary>
     <p class="hint" style="margin:0 0 10px">По засчитанным попыткам (без повторных и пробных). Фильтр экзамена — тот же, что у результатов.</p>
     <div id="stw"></div></details></div>`;
   el.querySelectorAll('details.fold').forEach(d=>d.addEventListener('toggle',()=>foldSave(d.dataset.fold,d.open)));
+  document.getElementById('pqs').addEventListener('input',e=>{ pq=e.target.value; drawPeople(); });
+  const xm=document.getElementById('xm');
+  document.getElementById('xc').onclick=async()=>{ try{ const n=await exportTable(+document.getElementById('xd').value,'tsv'); xm.style.color=''; xm.textContent=n?'Скопировано строк: '+n+'. Вставь в таблицу (Ctrl+V).':'За этот период результатов нет.'; }catch(e){ xm.style.color='var(--red)'; xm.textContent='Не удалось скопировать — попробуй «Скачать CSV».'; } };
+  document.getElementById('xf').onclick=async()=>{ try{ const n=await exportTable(+document.getElementById('xd').value,'csv'); xm.style.color=''; xm.textContent=n?'Файл скачан: '+n+' строк. Открывается в Excel и Google Таблицах.':'За этот период результатов нет.'; }catch(e){ xm.style.color='var(--red)'; xm.textContent='Скачивание заблокировано — используй «Скопировать для таблицы».'; } };
   if(!db){ ['is','ps'].forEach(id=>document.getElementById(id).textContent='Хранилище недоступно в этом окне.'); }
   document.getElementById('ib').onclick=async()=>{
     const t=document.getElementById('it').value, mins=+document.getElementById('imin').value, who=document.getElementById('iname').value.trim();
@@ -593,17 +652,18 @@ function ownerPanel(){
   };
   document.getElementById('pb').onclick=async()=>{
     const pe=document.getElementById('pe'); pe.textContent=''; pe.style.color='';
-    const r=readCode(document.getElementById('pc').value);
+    const r=await readCode(document.getElementById('pc').value);
     if(r.err){ pe.textContent=r.err; return; }
     const p=r.p; const id=(p.v||'0000')+'-'+String(Date.parse(p.d)||Date.now());
     if(!db){ pe.textContent='Хранилище недоступно — открой страницу на claude.ai под своим аккаунтом.'; return; }
     const test=p.tt||'P', ak=p.x||'';
     let dup=false; if(ak && ak!=='TEST'){ dup=lastRes.some(x=>x.access===ak && x.test===test && x.id!==id); }
     if(lastRes.some(x=>x.id===id)){ pe.textContent='Этот результат уже сохранён.'; return; }
-    const ex=+p.e||0, T0=TESTS[test]||TESTS.P, late=!!(ex && ak!=='TEST' && NOW()>ex+(T0.mins+15)*60000);
-    try{ await db.collection('results').doc(id).set({exp:ex,late,name:String(p.n||''),at:String(p.d||''),variant:String(p.v||''),score:+p.s||0,total:+p.t||0,answers:p.a||[],savedAt:new Date().toISOString(),savedBy:me||'',test,access:ak,dup,preview:ak==='TEST'});
+    const forged=!!r.forged; const ex=+p.e||0, T0=TESTS[test]||TESTS.P, late=!!(ex && ak!=='TEST' && NOW()>ex+(T0.mins+15)*60000);
+    try{ await db.collection('results').doc(id).set({exp:ex,late,forged,name:String(p.n||''),at:String(p.d||''),variant:String(p.v||''),score:+p.s||0,total:+p.t||0,answers:p.a||[],savedAt:new Date().toISOString(),savedBy:me||'',test,access:ak,dup,preview:ak==='TEST'});
       document.getElementById('pc').value='';
-      if(dup){ pe.textContent='Сохранено, но это ПОВТОРНАЯ попытка по тому же коду допуска — не засчитывается.'; }
+      if(forged){ pe.textContent='Сохранено, но балл в коде не совпадает с ответами — похоже на подделку. Результат не засчитан.'; }
+      else if(dup){ pe.textContent='Сохранено, но это ПОВТОРНАЯ попытка по тому же коду допуска — не засчитывается.'; }
       else { pe.style.color='var(--ok)'; pe.textContent='Код верный, результат сохранён: '+(p.n||'')+' — '+p.s+'/'+p.t; }
     }catch(e){ pe.textContent='Не удалось сохранить ('+(e&&e.code||'ошибка')+').'; }
   };
@@ -624,6 +684,48 @@ function drawIss(){
     return `<li><span class="tag">${esc((TESTS[c.test]||{}).name||c.test)}</span> <b>${esc(c.name||'без имени')}</b> · <span class="st ${used.length?'u':exp?'x':'a'}">${esc(st)}</span></li>`; }).join('');
 }
 const GEN_NAMES={kk:'Цена в «кк» → полная запись',k:'Цена в «к» → полная запись',plate:'Гос. номер: допустимые буквы',noprice:'Объявление без цены / бюджета',round:'Округление цены',noreg:'Гос. номер без региона'};
+const nkey=s=>String(s||'').trim().toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ');
+const counted=r=>!r.dup&&!r.preview&&!r.forged;
+let ATT=new Map();
+function buildAtt(){ ATT=new Map(); const g=new Map();
+  lastRes.filter(r=>!r.preview).slice().sort((a,b)=>Date.parse(a.savedAt||a.at)-Date.parse(b.savedAt||b.at)).forEach(r=>{ const k=nkey(r.name)+'|'+(r.test||'P'); if(!g.has(k)) g.set(k,[]); g.get(k).push(r); });
+  g.forEach(list=>list.forEach((r,i)=>ATT.set(r.id,{n:i+1,of:list.length}))); }
+let pq='';
+function drawPeople(){
+  const w=document.getElementById('pw'), c=document.getElementById('pcnt'); if(!w) return;
+  const P=new Map();
+  lastRes.filter(r=>!r.preview).forEach(r=>{ const k=nkey(r.name); if(!k) return; if(!P.has(k)) P.set(k,{name:r.name,last:0,tests:{}}); const o=P.get(k);
+    const ts=Date.parse(r.savedAt||r.at)||0; if(ts>o.last){ o.last=ts; o.name=r.name; }
+    const tk=r.test||'P'; (o.tests[tk]=o.tests[tk]||[]).push(r); });
+  let list=[...P.values()].sort((a,b)=>b.last-a.last);
+  if(c) c.textContent=list.length?String(list.length):'';
+  if(pq) list=list.filter(o=>nkey(o.name).includes(nkey(pq)));
+  if(!list.length){ w.innerHTML='<p class="hint" style="margin:0">'+(pq?'Никого не нашлось.':'Пока нет результатов.')+'</p>'; return; }
+  w.innerHTML='<ul class="ppl">'+list.map(o=>{
+    const chips=Object.keys(TESTS).filter(k=>o.tests[k]).map(k=>{ const T=TESTS[k], rs=o.tests[k].slice().sort((a,b)=>Date.parse(a.savedAt||a.at)-Date.parse(b.savedAt||b.at));
+      const cnt=rs.filter(counted), passed=cnt.some(r=>(r.score||0)>=T.pass), best=cnt.reduce((m,r)=>Math.max(m,r.score||0),-1);
+      const fails=cnt.filter(r=>(r.score||0)<T.pass).length;
+      return `<span class="pchip ${passed?'ok':'bad'}" title="${esc(rs.map(r=>(r.score||0)+'/'+(r.total||0)+(counted(r)?'':' (не засчитан)')).join(' → '))}"><b>${esc(T.name)}</b> ${passed?'сдал':'не сдал'} · ${cnt.length} ${cnt.length===1?'попытка':cnt.length<5?'попытки':'попыток'}${best>=0?' · лучший '+best+'/'+(rs[0].total||T.total):''}${!passed&&fails>=2?' · ⚠ '+fails+' провала':''}</span>`; }).join('');
+    return `<li><div class="q">${esc(o.name)}</div><div class="a">последний результат: ${esc(new Date(o.last).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</div><div class="pchips">${chips}</div></li>`; }).join('')+'</ul>';
+}
+function exportRows(days){
+  const since=days?Date.now()-days*864e5:0;
+  return lastRes.filter(r=>(filt==='all'||(r.test||'P')===filt)&&(Date.parse(r.savedAt||r.at)||0)>=since)
+    .slice().sort((a,b)=>Date.parse(a.savedAt||a.at)-Date.parse(b.savedAt||b.at));
+}
+async function exportTable(days,mode){
+  const rows=exportRows(days); if(!rows.length) return 0;
+  let names={}; const ids=[...new Set(rows.map(r=>r.savedBy).filter(Boolean))];
+  if(U&&ids.length){ try{ const ps=await U.profiles(ids); ids.forEach(id=>{ names[id]=(ps&&ps[id]&&ps[id].name)||''; }); }catch(e){} }
+  const head=['Дата','Стажёр','Экзамен','Балл','Из','Проходной','Итог','Попытка','Отметки','Вариант','Код допуска','Внёс'];
+  const data=rows.map(r=>{ const T=TESTS[r.test||'P']||TESTS.P; const ok=counted(r)&&(r.score||0)>=T.pass; const att=ATT.get(r.id);
+    const marks=[r.forged?'подделка':'',r.dup?'повторная':'',r.preview?'пробный':'',r.late?'внесён поздно':''].filter(Boolean).join(', ');
+    return [new Date(r.savedAt||r.at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),r.name||'',T.name,r.score??'',r.total??'',T.pass,ok?'сдал':'не сдал',att?att.n+' из '+att.of:'',marks,r.variant||'',r.access||'',names[r.savedBy]||''] });
+  if(mode==='tsv'){ const txt=[head].concat(data).map(a=>a.map(v=>String(v).replace(/[\t\n]/g,' ')).join('\t')).join('\n'); await navigator.clipboard.writeText(txt); return rows.length; }
+  const csv='﻿'+[head].concat(data).map(a=>a.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); const a=document.createElement('a');
+  a.href=url; a.download='rezultaty-ekzamenov-'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },1000); return rows.length;
+}
 function drawStats(){
   const w=document.getElementById('stw'), c=document.getElementById('stc'); if(!w) return;
   const list=lastRes.filter(r=>!r.dup&&!r.preview&&(filt==='all'||(r.test||'P')===filt));
@@ -644,16 +746,17 @@ function drawStats(){
       <div class="a"><b class="${pct>=50?'fail':''}">${pct}% ошибок</b> · ${s.bad} из ${s.n}${extra?' · '+extra:''}</div></li>`; }).join('')+'</ol>';
 }
 function drawRes(){
-  drawStats();
+  buildAtt(); drawStats(); drawPeople();
   const ps=document.getElementById('ps'), pl=document.getElementById('pl'); if(!ps||!pl) return;
   const list=lastRes.filter(r=>filt==='all'||(r.test||'P')===filt);
   const psc=document.getElementById('psc'); if(psc) psc.textContent=String(lastRes.length);
   ps.textContent=list.length?'Всего: '+list.length+' · сдали: '+list.filter(r=>!r.dup&&!r.preview&&(r.score||0)>=((TESTS[r.test||'P']||{}).pass||PASS)).length:'Пока пусто. Вставь первый код результата выше.';
-  pl.innerHTML=list.map((r,k)=>{ const T=TESTS[r.test||'P']||TESTS.P; const ok=(r.score||0)>=(T.pass||PASS); const dt=(r.savedAt||r.at)?new Date(r.savedAt||r.at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  pl.innerHTML=list.map((r,k)=>{ const T=TESTS[r.test||'P']||TESTS.P; const ok=!r.forged&&(r.score||0)>=(T.pass||PASS); const dt=(r.savedAt||r.at)?new Date(r.savedAt||r.at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
     const wrong=(r.answers||[]).filter(a=>!a[1]).map(a=>{ const q=qById(a[0]); if(!q) return ''; const txt=q.t==='mc'?q.q:q.ad; const given=q.t==='ed'?a[2]:(q.o&&q.o[a[2]]); const corr=q.t==='ed'?q.ans[0]:q.o[q.a]; return `<div class="a">• ${esc(txt)} — ответ: ${esc(given)}; правильно: <b>${esc(corr)}</b></div>`; }).join('');
-    const flag=r.dup?'<span class="tag warn">повторная попытка — не засчитана</span>':r.preview?'<span class="tag">пробный без кода</span>':'';
+    const flag=r.forged?'<span class="tag warn">балл не совпадает с ответами — не засчитан</span>':r.dup?'<span class="tag warn">повторная попытка — не засчитана</span>':r.preview?'<span class="tag">пробный без кода</span>':'';
+    const att=ATT.get(r.id); const attTag=att&&att.of>1?`<span class="tag">попытка ${att.n} из ${att.of}</span>`:'';
     const lateTag=r.late?`<span class="tag warn">внесён позже срока кода (до ${esc(new Date(r.exp).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}))}) — уточни у экзаменатора</span>`:'';
-    return `<li class="${ok&&!r.dup?'ok':'bad'}"><span class="n">${k+1}</span><div><div class="q"><span class="tag">${esc(T.name)}</span> ${esc(r.name)} — ${esc(r.score)}/${esc(r.total)} · <span class="mark">${ok?'сдал':'не сдал'}</span> ${flag} ${lateTag}</div>
+    return `<li class="${ok&&!r.dup?'ok':'bad'}"><span class="n">${k+1}</span><div><div class="q"><span class="tag">${esc(T.name)}</span> ${esc(r.name)} — ${esc(r.score)}/${esc(r.total)} · <span class="mark">${ok?'сдал':'не сдал'}</span> ${flag} ${lateTag} ${attTag}</div>
       <div class="a">${esc(dt)} · вариант ${esc(r.variant)}${r.savedBy?`<span data-by="${esc(r.savedBy)}"></span>`:''}</div>
       ${wrong?`<details><summary>Ошибки</summary>${wrong}</details>`:''}
       <div class="nav" style="margin-top:6px;justify-content:flex-end"><button class="del" data-id="${esc(r.id)}">Удалить</button></div></div></li>`; }).join('');
@@ -687,6 +790,46 @@ function render(){
   };
 }
 
+let TR=null, TQ=null, TA=null, TO=null, TD=false;
+function trainNext(){
+  const keys=TR.topic==='all'?GEN_KEYS:[TR.topic];
+  const nm=keys[Math.floor(Math.random()*keys.length)];
+  TQ=genQ(nm,GEN[nm].make()); TQ.gk=nm; TA=null; TD=false; TO=TQ.o?shuf(TQ.o.map((_,i)=>i)):null; trainRender();
+}
+function trainCheck(q,v){ if(v===null||v===undefined||String(v).trim()==='') return false; if(q.t==='ed') return firstUpper(v)&&q.ans.some(a=>norm(a)===norm(v)); return v===q.a; }
+function trainRender(){
+  const q=TQ; step=-1;
+  const chips=[['all','Все темы']].concat(GEN_KEYS.map(k=>[k,GEN_NAMES[k]])).map(([k,n])=>`<button class="chip${TR.topic===k?' on':''}" data-k="${k}">${esc(n)}</button>`).join('');
+  let body='';
+  if(q.t!=='ed'){
+    body=(q.t==='vd'?`<div class="ad">${esc(q.ad)}</div>`:'')+`<div class="opts" role="radiogroup" aria-label="Варианты ответа">`+
+      TO.map(oi=>{ let cls=TA===oi?' sel':''; if(TD){ if(oi===q.a) cls=' good'; else if(TA===oi) cls=' wrong'; }
+        return `<label class="opt${cls}"><input type="radio" name="o" value="${oi}" ${TA===oi?'checked':''} ${TD?'disabled':''}><span>${esc(q.o[oi])}</span></label>`; }).join('')+`</div>`;
+  } else {
+    body=`<div class="ad">${esc(q.ad)}</div><label class="f" for="ta">Твоя редакция</label>
+    <textarea id="ta" placeholder="Напиши объявление так, как оно выйдет в эфир" ${TD?'readonly':''}>${esc(TA||'')}</textarea>`;
+  }
+  const title=q.t==='vd'?'Что делаешь с этим объявлением?':q.t==='ed'?'Отредактируй объявление':esc(q.q);
+  const ok=TD&&trainCheck(q,TA);
+  const res=TD?`<div class="trres ${ok?'ok':'bad'}"><b>${ok?'Верно!':'Ошибка'}</b>${ok?'':`<div>Правильно: <b>${esc(q.t==='ed'?q.ans[0]:q.o[q.a])}</b></div>`}<div class="why">${esc(q.tag)}. ${esc(q.why||'')}</div></div>`:'';
+  app.innerHTML=`<div class="meta"><span>Тренажёр ППО · без оценки</span><span>решено ${TR.n} · верно ${TR.ok}${TR.streak>=3?' · серия '+TR.streak+' 🔥':''}</span></div>
+  <div class="chips trchips">${chips}</div>
+  <div class="tags"><span class="tag lv lv${q.lv}">${LV[q.lv]}</span><span class="tag">${esc(GEN_NAMES[q.gk]||'')}</span></div>
+  <h2>${title}</h2>${body}${res}<p class="err" id="er"></p>
+  <div class="nav"><button id="tx">К экзаменам</button><button class="go" id="tn">${TD?'Следующее задание':'Проверить'}</button></div>`;
+  app.querySelectorAll('.trchips .chip').forEach(c=>c.onclick=()=>{ TR.topic=c.dataset.k; trainNext(); });
+  if(!TD){
+    app.querySelectorAll('input[name=o]').forEach(r=>r.addEventListener('change',()=>{ TA=+r.value; app.querySelectorAll('.opt').forEach(l=>l.classList.toggle('sel',l.contains(r))); }));
+    const ta=document.getElementById('ta'); if(ta){ ta.addEventListener('input',()=>{ TA=ta.value; }); ta.focus(); }
+  }
+  document.getElementById('tx').onclick=()=>{ TR=null; start(); };
+  document.getElementById('tn').onclick=()=>{
+    if(TD){ trainNext(); window.scrollTo({top:0}); return; }
+    if(TA===null||String(TA).trim()===''){ document.getElementById('er').textContent='Сначала ответь на задание.'; return; }
+    TD=true; TR.n++; if(trainCheck(TQ,TA)){ TR.ok++; TR.streak++; } else TR.streak=0; trainRender();
+  };
+}
+
 function finish(){
   if(tmr){ clearInterval(tmr); tmr=null; } const T=TESTS[cur], PASSN=T.pass, pre=cur==='P'?'':cur+':';
   const right=Q.map((_,i)=>isRight(i)), n=right.filter(Boolean).length, ok=n>=PASSN;
@@ -708,12 +851,12 @@ function finish(){
     ${right[i]?'':`<div class="a">Правильно: <b>${esc(correct(i))}</b></div>`}</div>
     <div class="why">${LV[q.lv]} · ${esc(q.tag)}. ${esc(q.why)}</div></li>`).join('')}</ol>
   <div class="nav"><span></span><button class="go" id="rs">Пройти заново</button></div>`;
-  const code = makeCode({tt:cur, x:access?access.k:'', e:access&&access.exp?access.exp:0, n:name, d:d.toISOString(), v:variant, s:n, t:Q.length, a:Q.map((q,i)=>[q.id, right[i]?1:0, q.t==='ed'?String(ans[i]).trim().slice(0,200):ans[i]])});
+  const codeP = makeCode({tt:cur, x:access?access.k:'', e:access&&access.exp?access.exp:0, n:name, d:d.toISOString(), v:variant, s:n, t:Q.length, a:Q.map((q,i)=>[q.id, right[i]?1:0, q.t==='ed'?String(ans[i]).trim().slice(0,200):ans[i]])});
   const box=document.createElement('div'); box.className='codebox';
   box.innerHTML=`<h2>Код результата</h2><p class="hint" style="margin-top:0">Скопируй код и отправь редактору. По нему он проверит и сохранит твой результат — скрин можно не присылать.</p>
     <textarea id="cd" readonly></textarea><div class="nav" style="margin-top:10px"><span></span><button id="cp">Скопировать код</button></div>`;
   app.insertBefore(box, app.querySelector('h2'));
-  const cd=document.getElementById('cd'); cd.value=code;
+  const cd=document.getElementById('cd'); let code=''; cd.value='Создаю код…'; codeP.then(c=>{ code=c; cd.value=c; });
   document.getElementById('cp').onclick=async e=>{ try{ await navigator.clipboard.writeText(code); e.target.textContent='Скопировано'; }catch(_){ cd.select(); e.target.textContent='Выделено — нажми Ctrl+C'; } };
   window.scrollTo({top:0,behavior:'smooth'});
   document.getElementById('rs').onclick=()=>{ step=-1; start(); };
