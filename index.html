@@ -723,8 +723,11 @@ async function exportTable(days,mode){
     return [new Date(r.savedAt||r.at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),r.name||'',T.name,r.score??'',r.total??'',T.pass,ok?'сдал':'не сдал',att?att.n+' из '+att.of:'',marks,r.variant||'',r.access||'',names[r.savedBy]||''] });
   if(mode==='tsv'){ const txt=[head].concat(data).map(a=>a.map(v=>String(v).replace(/[\t\n]/g,' ')).join('\t')).join('\n'); await navigator.clipboard.writeText(txt); return rows.length; }
   const csv='﻿'+[head].concat(data).map(a=>a.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  const fname='rezultaty-ekzamenov-'+new Date().toISOString().slice(0,10)+'.csv';
+  let dl=null; try{ dl=(typeof claude!=='undefined')?await claude.use('downloads'):null; }catch(e){}
+  if(dl){ await dl.save({filename:fname,data:csv}); return rows.length; }
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); const a=document.createElement('a');
-  a.href=url; a.download='rezultaty-ekzamenov-'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },1000); return rows.length;
+  a.href=url; a.download=fname; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },1000); return rows.length;
 }
 function drawStats(){
   const w=document.getElementById('stw'), c=document.getElementById('stc'); if(!w) return;
