@@ -20,7 +20,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Golos Text",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:760px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+.wrap{max-width:880px;margin:0 auto;padding:clamp(20px,4vw,48px) clamp(16px,4vw,32px)}
+@media(min-width:1500px){.wrap{zoom:1.2}}@media(min-width:2000px){.wrap{zoom:1.45}}@media(min-width:2800px){.wrap{zoom:1.8}}
 .live{display:inline-flex;align-items:center;gap:8px;font:600 13px Unbounded,sans-serif;color:var(--red);margin-bottom:8px}
 .live i{width:10px;height:10px;border-radius:50%;background:var(--red)}
 h1{font:800 clamp(26px,4.5vw,40px)/1.05 Unbounded,sans-serif;margin:0 0 8px;text-wrap:balance}
@@ -80,7 +81,7 @@ button.del{min-height:34px;font-size:13px;padding:0 12px}
 .tests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .tcard{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:16px;min-height:150px;border-radius:14px;border:1px solid var(--line);background:var(--soft);cursor:pointer}
 .tcard:hover{border-color:var(--red)}
-.tcard .tname{font:600 clamp(15px,1.5vw,18px)/1.2 Unbounded,sans-serif;max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+.tcard .tname{font:600 16px/1.2 Unbounded,sans-serif;max-width:100%;overflow-wrap:anywhere;hyphens:manual}
 .tcard .tdesc{font-size:14px;color:var(--mut);font-weight:400;flex:1}
 .tcard .tmeta{font-size:13px;font-weight:600;color:var(--red)}
 .tcard.off{opacity:.55;cursor:not-allowed}.tcard.off .tmeta{color:var(--mut)}
@@ -93,6 +94,12 @@ select{width:100%;font:16px "Golos Text",sans-serif;color:var(--ink);background:
 .acode{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px dashed var(--red);border-radius:10px;background:var(--card)}
 .acode span{font:600 17px ui-monospace,Menlo,monospace;letter-spacing:.05em;flex:1;overflow-wrap:anywhere}
 .iss{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:14px}
+.stl{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.stl li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.stl .q{font-size:14px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.stl .a{font-size:13px;color:var(--mut);margin-top:4px;overflow-wrap:anywhere}
+.stbar{height:4px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:8px}
+.stbar span{display:block;height:100%;background:var(--red)}
 .fold{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
 .fold>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;padding:4px 0;margin-bottom:10px;-webkit-tap-highlight-color:transparent}
 .fold>summary::-webkit-details-marker{display:none}
@@ -113,6 +120,11 @@ select{width:100%;font:16px "Golos Text",sans-serif;color:var(--ink);background:
 @media(max-width:700px){.tests,.ogrid{grid-template-columns:minmax(0,1fr)}.tcard{min-height:0}}
 .rule{font-size:13px;color:var(--mut);margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
 @media(max-width:520px){.score{grid-template-columns:minmax(0,1fr)}.nav button{flex:1 1 140px}.lvls{grid-template-columns:minmax(0,1fr)}}
+
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1}
+.snowbtn{position:fixed;right:14px;bottom:14px;z-index:2;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;font-size:20px;line-height:1;display:grid;place-items:center;background:color-mix(in srgb,var(--card) 85%,transparent);backdrop-filter:blur(6px)}
+.snowbtn[aria-pressed=false]{opacity:.55}
 </style>
 </head>
 <body>
@@ -554,7 +566,10 @@ function ownerPanel(){
     <p class="hint" id="is">Загружаю…</p><ul class="iss" id="il"></ul></details>
    <details class="fold" data-fold="res"${foldOpen('res')?' open':''}><summary><h3>Результаты</h3><span class="cnt" id="psc"></span><span class="chev" aria-hidden="true"></span></summary>
     <div class="chips" id="fc" style="margin-bottom:8px">${[['all','Все']].concat(Object.values(TESTS).map(t=>[t.key,t.name])).map(([k,n])=>`<button class="chip${filt===k?' on':''}" data-f="${k}">${esc(n)}</button>`).join('')}</div>
-    <p class="hint" id="ps">Загружаю…</p><ol class="rev" id="pl"></ol></details></div>`;
+    <p class="hint" id="ps">Загружаю…</p><ol class="rev" id="pl"></ol></details>
+   <details class="fold" data-fold="st"${foldOpen('st')?' open':''}><summary><h3>Частые ошибки</h3><span class="cnt" id="stc"></span><span class="chev" aria-hidden="true"></span></summary>
+    <p class="hint" style="margin:0 0 10px">По засчитанным попыткам (без повторных и пробных). Фильтр экзамена — тот же, что у результатов.</p>
+    <div id="stw"></div></details></div>`;
   el.querySelectorAll('details.fold').forEach(d=>d.addEventListener('toggle',()=>foldSave(d.dataset.fold,d.open)));
   if(!db){ ['is','ps'].forEach(id=>document.getElementById(id).textContent='Хранилище недоступно в этом окне.'); }
   document.getElementById('ib').onclick=async()=>{
@@ -597,7 +612,28 @@ function drawIss(){
     const st=used.length?(used.length>1?'использован ('+used.length+' попытки)':'использован: '+(used[used.length-1].score)+'/'+(used[used.length-1].total)):(exp?'истёк, не использован':'активен до '+new Date(c.exp).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));
     return `<li><span class="tag">${esc((TESTS[c.test]||{}).name||c.test)}</span> <b>${esc(c.name||'без имени')}</b> · <span class="st ${used.length?'u':exp?'x':'a'}">${esc(st)}</span></li>`; }).join('');
 }
+const GEN_NAMES={kk:'Цена в «кк» → полная запись',k:'Цена в «к» → полная запись',plate:'Гос. номер: допустимые буквы',noprice:'Объявление без цены / бюджета',round:'Округление цены',noreg:'Гос. номер без региона'};
+function drawStats(){
+  const w=document.getElementById('stw'), c=document.getElementById('stc'); if(!w) return;
+  const list=lastRes.filter(r=>!r.dup&&!r.preview&&(filt==='all'||(r.test||'P')===filt));
+  const M=new Map();
+  for(const r of list){ const tk=r.test||'P'; for(const a of (r.answers||[])){ const id=String(a[0]); const key=id.startsWith('g:')?tk+'|gen:'+id.split(':')[1]:tk+'|'+id;
+    let s=M.get(key); if(!s){ s={key,tk,id,n:0,bad:0,ans:new Map()}; M.set(key,s); } s.n++; if(!a[1]){ s.bad++; if(!id.startsWith('g:')){ const k2=String(a[2]); s.ans.set(k2,(s.ans.get(k2)||0)+1); } } } }
+  const rows=[...M.values()].filter(s=>s.bad>0).sort((x,y)=>(y.bad/(y.n+2)-x.bad/(x.n+2))||(y.bad-x.bad)).slice(0,15);
+  if(c) c.textContent=list.length?('попыток: '+list.length):'';
+  if(!list.length){ w.innerHTML='<p class="hint" style="margin:0">Пока нет засчитанных попыток.</p>'; return; }
+  if(!rows.length){ w.innerHTML='<p class="hint" style="margin:0">Ошибок пока нет — все ответили верно.</p>'; return; }
+  w.innerHTML='<ol class="stl">'+rows.map(s=>{ const T=TESTS[s.tk]||TESTS.P; const pct=Math.round(s.bad/s.n*100);
+    let title, extra='';
+    if(s.id.startsWith('g:')){ title=GEN_NAMES[s.id.split(':')[1]]||'Сгенерированное задание'; extra='задание с разными данными'; }
+    else { const q=qById(s.id); title=q?(q.t==='mc'?q.q:q.ad):s.id;
+      if(q && s.ans.size){ const [top,cnt]=[...s.ans.entries()].sort((a,b)=>b[1]-a[1])[0]; const given=q.t==='ed'?top:(q.o&&q.o[top]); const corr=q.t==='ed'?q.ans[0]:q.o[q.a];
+        extra=`чаще отвечают: «${esc(given)}»${cnt>1?' ('+cnt+')':''} · верно: <b>${esc(corr)}</b>`; } }
+    return `<li><div class="stbar"><span style="width:${pct}%"></span></div><div class="q"><span class="tag">${esc(T.name)}</span> ${esc(title)}</div>
+      <div class="a"><b class="${pct>=50?'fail':''}">${pct}% ошибок</b> · ${s.bad} из ${s.n}${extra?' · '+extra:''}</div></li>`; }).join('')+'</ol>';
+}
 function drawRes(){
+  drawStats();
   const ps=document.getElementById('ps'), pl=document.getElementById('pl'); if(!ps||!pl) return;
   const list=lastRes.filter(r=>filt==='all'||(r.test||'P')===filt);
   const psc=document.getElementById('psc'); if(psc) psc.textContent=String(lastRes.length);
@@ -676,6 +712,33 @@ function finish(){
 start();
 (async()=>{ try{ const u=await claude.use('user'); U=u; owner=!!(u && ((await u.isOwner()) || (await u.canEdit()))); if(owner){ try{ me=await u.id(); }catch(_){} db=await claude.use('db'); if(step===-1) start(); } }catch(e){} })();
 }
+</script>
+<canvas id="snow" aria-hidden="true"></canvas>
+<button class="snowbtn" id="snowbtn" type="button" aria-pressed="true" aria-label="Снег: выключить" title="Снег">❄</button>
+<script>
+(()=>{
+ const cv=document.getElementById('snow'), btn=document.getElementById('snowbtn'), cx=cv.getContext('2d');
+ const rm=matchMedia('(prefers-reduced-motion: reduce)');
+ let on; try{ const s=localStorage.getItem('snow'); on=s===null?!rm.matches:s==='1'; }catch(e){ on=!rm.matches; }
+ let W=0,H=0,D=1,F=[],raf=0,last=0;
+ const dark=()=>{ const th=document.documentElement.dataset.theme; return th?th==='dark':matchMedia('(prefers-color-scheme: dark)').matches; };
+ function size(){ D=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; cv.width=W*D; cv.height=H*D; cx.setTransform(D,0,0,D,0,0);
+  const n=Math.min(180,Math.round(W*H/11000)); while(F.length<n) F.push(mk(true)); F.length=n; }
+ function mk(any){ const r=Math.random()**2*3.4+0.8; return {x:Math.random()*W,y:any?Math.random()*H:-10,r,v:0.25+r*0.32,w:Math.random()*6.28,s:0.4+Math.random()*0.8,a:0.35+Math.random()*0.55}; }
+ function tick(ts){ const dt=Math.min(50,ts-(last||ts))/16.7; last=ts; cx.clearRect(0,0,W,H);
+  const c=dark()?'255,255,255':'120,135,160';
+  for(const f of F){ f.y+=f.v*dt; f.w+=0.012*f.s*dt; f.x+=Math.sin(f.w)*0.35*dt;
+   if(f.y>H+10){ Object.assign(f,mk(false)); } if(f.x<-10) f.x=W+10; if(f.x>W+10) f.x=-10;
+   cx.beginPath(); cx.arc(f.x,f.y,f.r,0,6.283); cx.fillStyle=`rgba(${c},${f.a*(dark()?1:0.8)})`; cx.fill(); }
+  raf=requestAnimationFrame(tick); }
+ function start(){ if(raf||!on||document.hidden) return; cv.style.display=''; last=0; raf=requestAnimationFrame(tick); }
+ function stop(){ cancelAnimationFrame(raf); raf=0; }
+ function set(v){ on=v; btn.setAttribute('aria-pressed',v); btn.setAttribute('aria-label','Снег: '+(v?'выключить':'включить')); try{ localStorage.setItem('snow',v?'1':'0'); }catch(e){}
+  if(v) start(); else { stop(); cx.clearRect(0,0,W,H); cv.style.display='none'; } }
+ btn.onclick=()=>set(!on);
+ addEventListener('resize',size); document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+ size(); set(on);
+})();
 </script>
 </body>
 </html>
