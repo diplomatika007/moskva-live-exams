@@ -107,7 +107,7 @@ button:disabled{opacity:.5;cursor:wait}
     <ul class="res" id="res" aria-live="polite"></ul>
   </section>
 
-  <p class="rule">Редактор работает по правилам ППО и каталогу транспорта wiki.rmrp.ru (снят 03.12.2026), без ИИ. Он не угадывает: если не уверен, ставит жёлтую пометку. Окончательное решение — за тобой: за неверную редакцию отвечает сотрудник (1.3).</p>
+  <p class="rule">Редактор работает по правилам ППО и каталогу транспорта wiki.rmrp.ru (снят 03.12.2026), без ИИ. <span id="ver"></span> Он не угадывает: если не уверен, ставит жёлтую пометку. Окончательное решение — за тобой: за неверную редакцию отвечает сотрудник (1.3).</p>
 </main>
 
 <script src="crypto.js"></script>
@@ -140,7 +140,7 @@ async function unlock(code,silent){
     if(!window.PPOEditor){ await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=URL.createObjectURL(new Blob([src],{type:'text/javascript'})); s.onload=ok; s.onerror=no; document.body.appendChild(s); }); }
     try{ localStorage.setItem(LS,code.trim()); }catch(e){}
     $('gate').hidden=true; $('ed').hidden=false; $('who').hidden=false; $('whoname').textContent='Вход: '+(c.name||'сотрудник');
-    $('in').focus();
+    $('in').focus(); $('ver').textContent='Версия редактора: '+(PPOEditor.version||'?');
     if(!window.__revTimer){ const myId=await devId(d.pub); window.__revTimer=setInterval(async()=>{ try{ const rv=await getJSON('revoked.json'); if(rv.indexOf(myId)>=0){ clearInterval(window.__revTimer); try{ localStorage.removeItem(LS); }catch(_){} location.reload(); } }catch(_){} },120000); }
   }catch(e){ if(!silent) $('gerr').textContent=e.message||'Не удалось войти.'; else { try{ localStorage.removeItem(LS); }catch(_){} $('gerr').textContent=e.message; } }
   finally{ $('enter').disabled=false; $('enter').textContent='Войти'; }
