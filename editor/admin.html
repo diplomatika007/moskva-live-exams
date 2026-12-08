@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Выдача кодов — редактор Москва-Live</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#141416;--card:#1d1d21;--ink:#f1f0ee;--mut:#a3a29f;--line:#2e2e33;--red:#ff4d55;--ok:#4fd18f;--warn:#ffb547;--soft:#18181b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+.wrap{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:clamp(20px,4vw,48px) clamp(16px,4vw,32px)}
+@media(min-width:1500px){.wrap{zoom:1.2}}@media(min-width:2000px){.wrap{zoom:1.45}}@media(min-width:2800px){.wrap{zoom:1.8}}
+.live{display:inline-flex;align-items:center;gap:8px;font:600 13px Unbounded,sans-serif;color:var(--red);margin-bottom:8px}
+.live i{width:10px;height:10px;border-radius:50%;background:var(--red)}
+h1{font:800 clamp(26px,4.5vw,40px)/1.05 Unbounded,sans-serif;margin:0 0 8px;text-wrap:balance}
+h2{font:600 clamp(18px,2.4vw,21px)/1.25 Unbounded,sans-serif;margin:0 0 12px}
+.sub{color:#d0cfcc;margin:0 0 22px;max-width:64ch}
+.live,h1,.sub,.rule{text-shadow:0 1px 12px rgba(0,0,0,.75)}
+.card{background:color-mix(in srgb,var(--card) 84%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,28px)}
+label.f{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
+textarea{width:100%;font:16px/1.5 "Golos Text",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:130px;resize:vertical}
+textarea:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+.nav{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap}
+.nav .l{display:flex;gap:10px;flex-wrap:wrap}
+button{font:600 15px "Golos Text",sans-serif;min-height:46px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button.sm{min-height:36px;padding:0 14px;font-size:14px}
+.res{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:12px}
+.res li{border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--soft) 90%,transparent)}
+.res li.check{border-left-color:var(--warn)}.res li.reject{border-left-color:var(--red)}
+.src{font-size:13px;color:var(--mut);overflow-wrap:anywhere;margin-bottom:6px}
+.row{display:flex;gap:10px;align-items:flex-start}
+.out{flex:1;font:500 17px/1.45 "Golos Text",sans-serif;overflow-wrap:anywhere}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;margin-bottom:6px}
+.ok .badge{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.check .badge{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.reject .badge{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}
+.notes{margin:8px 0 0;padding:0 0 0 18px;font-size:13px;color:var(--mut)}
+.notes li{border:0;padding:0;background:none;margin:2px 0}
+.notes .c{color:var(--warn)}.notes .r{color:var(--red)}
+.cp{flex:none}
+@media(max-width:560px){.row{flex-direction:column;gap:8px}}
+.rule{font-size:13px;color:#c4c3c0;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.empty{color:var(--mut);font-size:14px;margin:16px 0 0}
+.bgphoto{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bgphoto i{position:absolute;inset:-12px;background:url("../assets/day.webp") 32% 30%/cover no-repeat;filter:blur(1px) saturate(1.05)}
+.bgphoto i.bg-night{display:none;background-image:url("../assets/night.webp");filter:blur(.6px)}
+:root[data-bg=night] .bg-day{display:none}:root[data-bg=night] .bg-night{display:block}
+.bgphoto:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,12,14,.50) 0%,rgba(12,12,14,.58) 50%,rgba(12,12,14,.74) 100%)}
+:root[data-bg=night] .bgphoto:after{background:linear-gradient(180deg,rgba(10,12,18,.30) 0%,rgba(10,12,18,.42) 50%,rgba(10,12,18,.66) 100%)}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.fab{position:fixed;right:14px;z-index:2;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;font-size:20px;line-height:1;display:grid;place-items:center;background:color-mix(in srgb,var(--card) 85%,transparent);backdrop-filter:blur(6px);color:var(--ink)}
+#snowbtn{bottom:14px}#themebtn{bottom:66px}
+#snowbtn[aria-pressed=false]{opacity:.55}
+.sr{position:absolute;left:-9999px}
+.err{color:var(--red);font-size:14px;margin:8px 0 0;min-height:1px}
+.who{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:-8px 0 12px;font-size:14px;color:#d0cfcc;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+button:disabled{opacity:.5;cursor:wait}
+
+.list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.list li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--soft) 90%,transparent);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.list .n{font-weight:600;flex:1}.list .m{font-size:13px;color:var(--mut)}
+.list li.rev .n{text-decoration:line-through;color:var(--mut)}
+.codebox{font:14px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-wrap:anywhere;margin:10px 0}
+input[type=text],input[type=password]{width:100%;font:16px/1.5 "Golos Text",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut);margin-top:10px}
+.err{color:var(--red);font-size:14px;margin:8px 0 0}
+.okm{color:var(--ok);font-size:14px;margin:8px 0 0}
+.sec{margin-top:16px}
+</style>
+</head>
+<body>
+<div class="bgphoto" aria-hidden="true"><i class="bg-day"></i><i class="bg-night"></i></div>
+<main class="wrap">
+  <div class="live"><i></i>Москва-Live · отдел по работе с персоналом</div>
+  <h1>Выдача кодов</h1>
+  <p class="sub">Здесь глава отдела выдаёт именные коды доступа к <a href="./" style="color:inherit">редактору объявлений</a>. Без ключа администратора выдать код нельзя.</p>
+
+  <section class="card" id="lock">
+    <h2>Ключ администратора</h2>
+    <label class="f" for="ak">Ключ</label>
+    <input type="password" id="ak" autocomplete="off" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
+    <label class="chk"><input type="checkbox" id="rem"> Запомнить на этом устройстве</label>
+    <p class="err" id="aerr" role="alert"></p>
+    <div class="nav"><div class="l"><button class="go" id="aok">Открыть</button></div></div>
+  </section>
+
+  <section class="card" id="panel" hidden>
+    <h2>Выдать код</h2>
+    <label class="f" for="nm">Имя и фамилия сотрудника</label>
+    <input type="text" id="nm" maxlength="24" placeholder="Иван Иванов" autocomplete="off">
+    <p class="hint">Имя зашивается в код: сотрудник увидит его после входа, а ты — в списке ниже.</p>
+    <div class="nav"><div class="l"><button class="go" id="gen">Выдать код</button></div><button class="sm" id="lockbtn">Закрыть панель</button></div>
+    <div id="newc" hidden>
+      <div class="codebox" id="cbox"></div>
+      <div class="nav" style="margin-top:0"><div class="l"><button class="sm" id="cpc">Скопировать код</button><button class="sm" id="cpm">Скопировать сообщение для ЛС</button></div></div>
+    </div>
+
+    <div class="sec">
+      <h2>Выданные коды</h2>
+      <p class="hint" style="margin:0">Список хранится только в этом браузере. Чтобы отозвать код, нажми «ID для отзыва» и отправь ID Claude — он внесёт его в список отозванных. После этого код перестанет работать у всех.</p>
+      <ul class="list" id="list"></ul>
+      <div class="nav"><div class="l"><button class="sm" id="exp">Скопировать резервную копию списка</button><button class="sm" id="imp">Восстановить из копии</button></div></div>
+      <p class="okm" id="msg"></p>
+    </div>
+  </section>
+</main>
+<script src="crypto.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const REG='ml-editor-issued', AK='ml-editor-admin';
+let K=null, REV=[];
+const reg=()=>{ try{ return JSON.parse(localStorage.getItem(REG)||'[]'); }catch(e){ return []; } };
+const saveReg=a=>{ try{ localStorage.setItem(REG,JSON.stringify(a)); }catch(e){} };
+async function copy(t,btn){ try{ await navigator.clipboard.writeText(t); }catch(e){ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(_){} ta.remove(); }
+  if(btn){ const o=btn.textContent; btn.textContent='Скопировано'; setTimeout(()=>btn.textContent=o,1200); } }
+async function openPanel(key,remember){
+  $('aerr').textContent=''; $('aok').disabled=true; $('aok').textContent='Проверяю…';
+  try{ const a=await (await fetch('admin.json?t='+Date.now(),{cache:'no-store'})).json();
+    try{ K=await open_(await kdf(key.replace(/[-\s]/g,'').toUpperCase(),'mlive-admin-v1',300000),ub64u(a.ct),ub64u(a.iv)); }catch(e){ throw new Error('Неверный ключ администратора.'); }
+    try{ REV=await (await fetch('revoked.json?t='+Date.now(),{cache:'no-store'})).json(); }catch(e){ REV=[]; }
+    if(remember){ try{ localStorage.setItem(AK,key); }catch(e){} }
+    $('lock').hidden=true; $('panel').hidden=false; draw(); $('nm').focus();
+  }catch(e){ $('aerr').textContent=e.message||'Ошибка.'; try{ localStorage.removeItem(AK); }catch(_){} }
+  finally{ $('aok').disabled=false; $('aok').textContent='Открыть'; }
+}
+function draw(){ const L=reg().slice().reverse();
+  $('list').innerHTML=L.length?L.map(r=>`<li class="${REV.indexOf(r.id)>=0?'rev':''}"><span class="n">${esc(r.name)}</span><span class="m">${esc(new Date(r.at).toLocaleDateString('ru-RU'))} · ID ${esc(r.id)}${REV.indexOf(r.id)>=0?' · отозван':''}</span><button class="sm" data-id="${esc(r.id)}" data-name="${esc(r.name)}">ID для отзыва</button></li>`).join(''):'<li><span class="m">Пока ни одного кода.</span></li>';
+  $('list').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>copy('Отозвать код редактора: '+b.dataset.name+' — ID '+b.dataset.id,b)); }
+$('aok').onclick=()=>{ const v=$('ak').value.trim(); if(!v){ $('aerr').textContent='Введи ключ.'; return; } openPanel(v,$('rem').checked); };
+$('ak').addEventListener('keydown',e=>{ if(e.key==='Enter') $('aok').click(); });
+$('lockbtn').onclick=()=>{ K=null; try{ localStorage.removeItem(AK); }catch(e){} location.reload(); };
+$('gen').onclick=async()=>{ const n=$('nm').value.trim(); if(!n){ $('nm').focus(); return; }
+  const c=await makeCode(K,n); const a=reg(); a.push({name:n,id:c.id,at:new Date().toISOString(),code:c.code}); saveReg(a);
+  const link=location.href.replace(/admin\.html.*$/,'');
+  $('cbox').textContent=c.code; $('newc').hidden=false;
+  $('cpc').onclick=()=>copy(c.code,$('cpc'));
+  $('cpm').onclick=()=>copy('Твой личный код для редактора объявлений: '+c.code+'\nСсылка: '+link+'\nКод именной — не передавай его никому.',$('cpm'));
+  $('nm').value=''; draw(); };
+$('exp').onclick=()=>copy(JSON.stringify(reg()),$('exp'));
+$('imp').onclick=()=>{ const s=prompt('Вставь резервную копию списка:'); if(!s) return; try{ const a=JSON.parse(s); if(!Array.isArray(a)) throw 0; const cur=reg(); a.forEach(x=>{ if(x&&x.id&&!cur.some(y=>y.id===x.id)) cur.push(x); }); saveReg(cur); draw(); $('msg').textContent='Список восстановлен.'; }catch(e){ $('msg').textContent=''; alert('Не похоже на резервную копию.'); } };
+try{ const k=localStorage.getItem(AK); if(k){ $('ak').value=k; $('rem').checked=true; openPanel(k,true); } }catch(e){}
+})();
+// фон
+(()=>{ try{ if(localStorage.getItem('bg')==='night') document.documentElement.dataset.bg='night'; }catch(e){} })();
+</script>
+</body>
+</html>

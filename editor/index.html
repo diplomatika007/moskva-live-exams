@@ -43,6 +43,10 @@ button.sm{min-height:36px;padding:0 14px;font-size:14px}
 .notes li{border:0;padding:0;background:none;margin:2px 0}
 .notes .c{color:var(--warn)}.notes .r{color:var(--red)}
 .cp{flex:none}
+.vars{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.vl{font-size:13px;color:var(--mut);width:100%}
+.chipv{min-height:32px;padding:0 12px;font-size:13px;font-weight:500;border-radius:99px;background:var(--soft)}
+.chipv.on{border-color:var(--warn);color:var(--warn)}
 @media(max-width:560px){.row{flex-direction:column;gap:8px}}
 .rule{font-size:13px;color:#c4c3c0;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
 .empty{color:var(--mut);font-size:14px;margin:16px 0 0}
@@ -57,6 +61,9 @@ button.sm{min-height:36px;padding:0 14px;font-size:14px}
 #snowbtn{bottom:14px}#themebtn{bottom:66px}
 #snowbtn[aria-pressed=false]{opacity:.55}
 .sr{position:absolute;left:-9999px}
+.err{color:var(--red);font-size:14px;margin:8px 0 0;min-height:1px}
+.who{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:-8px 0 12px;font-size:14px;color:#d0cfcc;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+button:disabled{opacity:.5;cursor:wait}
 </style>
 </head>
 <body>
@@ -68,9 +75,20 @@ button.sm{min-height:36px;padding:0 14px;font-size:14px}
 <main class="wrap">
   <div class="live"><i></i>Москва-Live · редакция</div>
   <h1>Редактор объявлений</h1>
-  <p class="sub">Вставь объявление, и редактор приведёт его к ППО. Можно сразу несколько, каждое с новой строки. Строку «Отправитель: …» можно не убирать.</p>
+  <p class="sub" id="subtxt">Вставь объявление, и редактор приведёт его к ППО. Можно сразу несколько, каждое с новой строки. Строку «Отправитель: …» можно не убирать.</p>
 
-  <section class="card">
+  <section class="card" id="gate">
+    <h2>Вход по коду</h2>
+    <p class="hint" style="margin:0 0 12px">Редактор доступен только сотрудникам. Код выдаёт глава отдела лично — он именной, не передавай его другим.</p>
+    <label class="f" for="code">Код доступа</label>
+    <textarea id="code" style="min-height:70px;font-family:ui-monospace,Menlo,monospace;font-size:14px" placeholder="ML-…" spellcheck="false" autocomplete="off"></textarea>
+    <p class="err" id="gerr" role="alert"></p>
+    <div class="nav"><div class="l"><button class="go" id="enter">Войти</button></div></div>
+  </section>
+
+  <div class="who" id="who" hidden><span id="whoname"></span><button class="sm" id="logout">Выйти</button></div>
+
+  <section class="card" id="ed" hidden>
     <label class="f" for="in">Объявления</label>
     <textarea id="in" placeholder="продам камри 70 за 8кк&#10;куплю номера а777мр&#10;салам натахе смоленской" spellcheck="false"></textarea>
     <div class="nav">
@@ -84,11 +102,32 @@ button.sm{min-height:36px;padding:0 14px;font-size:14px}
   <p class="rule">Редактор работает по правилам ППО и каталогу транспорта wiki.rmrp.ru (снят 03.12.2026), без ИИ. Он не угадывает: если не уверен, ставит жёлтую пометку. Окончательное решение — за тобой: за неверную редакцию отвечает сотрудник (1.3).</p>
 </main>
 
-<script src="catalog.js"></script>
-<script src="engine.js"></script>
+<script src="crypto.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
+// ---- вход ----
+const LS='ml-editor-code';
+async function getJSON(u){ const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('net'); return r.json(); }
+async function unlock(code,silent){
+  $('gerr').textContent=''; $('enter').disabled=true; $('enter').textContent='Проверяю…';
+  try{
+    let c; try{ c=await readCode(code); }catch(e){ throw new Error('Код не подходит. Проверь, что скопирован целиком.'); }
+    let rev=[]; try{ rev=await getJSON('revoked.json'); }catch(e){}
+    if(rev.indexOf(c.id)>=0) throw new Error('Этот код отозван. Обратись к главе отдела.');
+    const pkg=await getJSON('app.enc.json');
+    let src; try{ src=dec.decode(await open_(await aesKey(c.K),ub64u(pkg.ct),ub64u(pkg.iv))); }catch(e){ throw new Error('Код устарел — попроси новый у главы отдела.'); }
+    if(!window.PPOEditor){ await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=URL.createObjectURL(new Blob([src],{type:'text/javascript'})); s.onload=ok; s.onerror=no; document.body.appendChild(s); }); }
+    try{ localStorage.setItem(LS,code.trim()); }catch(e){}
+    $('gate').hidden=true; $('ed').hidden=false; $('who').hidden=false; $('whoname').textContent='Вход: '+(c.name||'сотрудник');
+    $('in').focus();
+  }catch(e){ if(!silent) $('gerr').textContent=e.message||'Не удалось войти.'; else { try{ localStorage.removeItem(LS); }catch(_){} $('gerr').textContent=e.message; } }
+  finally{ $('enter').disabled=false; $('enter').textContent='Войти'; }
+}
+$('enter').onclick=()=>{ const v=$('code').value; if(!v.trim()){ $('gerr').textContent='Вставь код доступа.'; return; } unlock(v,false); };
+$('code').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('enter').click(); } });
+$('logout').onclick=()=>{ try{ localStorage.removeItem(LS); }catch(e){} location.reload(); };
+try{ const saved=localStorage.getItem(LS); if(saved){ $('code').value=saved; unlock(saved,true); } }catch(e){}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LBL={ok:'Готово',check:'Проверь',reject:'Отказ'};
 function split(text){ const out=[]; text.split(/\r?\n/).forEach(l=>{ const s=l.trim(); if(!s) return; if(/^отправитель\s*:/i.test(s) && out.length) out[out.length-1]+=' '+s; else out.push(s); }); return out; }
@@ -102,8 +141,14 @@ function run(){
     const li=document.createElement('li'); li.className=r.status;
     li.innerHTML=`<span class="badge">${LBL[r.status]}</span><div class="src">Подали: ${esc(a.replace(/\s*Отправитель\s*:.*$/i,''))}</div>
       <div class="row"><div class="out">${esc(r.out)}</div>${r.status!=='reject'?'<button class="sm cp">Копировать</button>':''}</div>
-      ${r.notes.length?'<ul class="notes">'+r.notes.map(n=>`<li class="${n.k==='check'?'c':n.k==='reject'?'r':''}">${esc(n.t)}</li>`).join('')+'</ul>':''}`;
-    const b=li.querySelector('.cp'); if(b) b.onclick=()=>copy(r.out,b);
+      ${r.notes.length?'<ul class="notes">'+r.notes.map(n=>`<li class="${n.k==='check'?'c':n.k==='reject'?'r':''}">${esc(n.t.replace(/\.?\s*Возможные варианты:.*$/,''))}</li>`).join('')+'</ul>':''}
+      ${r.variants&&r.variants.length>(r.status==='reject'?0:1)?'<div class="vars"><span class="vl">'+(r.status==='reject'?'Если продавец имел в виду одну из моделей:':'Варианты из каталога — выбери нужный:')+'</span>'+r.variants.map((v,k)=>`<button class="chipv" data-k="${k}">${esc(v.name)}</button>`).join('')+'</div>':''}`;
+    let cur=r.out;
+    const b=li.querySelector('.cp'); if(b) b.onclick=()=>copy(cur,b);
+    li.querySelectorAll('.chipv').forEach(c=>c.onclick=()=>{ const v=r.variants[+c.dataset.k]; cur=v.out; li.querySelector('.out').textContent=cur;
+      li.querySelectorAll('.chipv').forEach(x=>x.classList.toggle('on',x===c));
+      if(!li.querySelector('.cp')){ const nb=document.createElement('button'); nb.className='sm cp'; nb.textContent='Копировать'; nb.onclick=()=>copy(cur,nb); li.querySelector('.row').appendChild(nb); }
+      li.className='check'; li.querySelector('.badge').textContent='Выбрано вручную'; });
     res.appendChild(li); });
   $('cpall').hidden=ready.length<2; $('cpall').onclick=()=>copy(ready.join('\n'),$('cpall'));
 }
