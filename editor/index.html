@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Редактор объявлений — СМИ Москва-Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#141416;--card:#1d1d21;--ink:#f1f0ee;--mut:#a3a29f;--line:#2e2e33;--red:#ff4d55;--ok:#4fd18f;--warn:#ffb547;--soft:#18181b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+.wrap{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:clamp(20px,4vw,48px) clamp(16px,4vw,32px)}
+@media(min-width:1500px){.wrap{zoom:1.2}}@media(min-width:2000px){.wrap{zoom:1.45}}@media(min-width:2800px){.wrap{zoom:1.8}}
+.live{display:inline-flex;align-items:center;gap:8px;font:600 13px Unbounded,sans-serif;color:var(--red);margin-bottom:8px}
+.live i{width:10px;height:10px;border-radius:50%;background:var(--red)}
+h1{font:800 clamp(26px,4.5vw,40px)/1.05 Unbounded,sans-serif;margin:0 0 8px;text-wrap:balance}
+h2{font:600 clamp(18px,2.4vw,21px)/1.25 Unbounded,sans-serif;margin:0 0 12px}
+.sub{color:#d0cfcc;margin:0 0 22px;max-width:64ch}
+.live,h1,.sub,.rule{text-shadow:0 1px 12px rgba(0,0,0,.75)}
+.card{background:color-mix(in srgb,var(--card) 84%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,28px)}
+label.f{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
+textarea{width:100%;font:16px/1.5 "Golos Text",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:130px;resize:vertical}
+textarea:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+.nav{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap}
+.nav .l{display:flex;gap:10px;flex-wrap:wrap}
+button{font:600 15px "Golos Text",sans-serif;min-height:46px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button.sm{min-height:36px;padding:0 14px;font-size:14px}
+.res{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:12px}
+.res li{border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--soft) 90%,transparent)}
+.res li.check{border-left-color:var(--warn)}.res li.reject{border-left-color:var(--red)}
+.src{font-size:13px;color:var(--mut);overflow-wrap:anywhere;margin-bottom:6px}
+.row{display:flex;gap:10px;align-items:flex-start}
+.out{flex:1;font:500 17px/1.45 "Golos Text",sans-serif;overflow-wrap:anywhere}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;margin-bottom:6px}
+.ok .badge{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.check .badge{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.reject .badge{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}
+.notes{margin:8px 0 0;padding:0 0 0 18px;font-size:13px;color:var(--mut)}
+.notes li{border:0;padding:0;background:none;margin:2px 0}
+.notes .c{color:var(--warn)}.notes .r{color:var(--red)}
+.cp{flex:none}
+@media(max-width:560px){.row{flex-direction:column;gap:8px}}
+.rule{font-size:13px;color:#c4c3c0;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.empty{color:var(--mut);font-size:14px;margin:16px 0 0}
+.bgphoto{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bgphoto i{position:absolute;inset:-12px;background:url("../assets/day.webp") 32% 30%/cover no-repeat;filter:blur(1px) saturate(1.05)}
+.bgphoto i.bg-night{display:none;background-image:url("../assets/night.webp");filter:blur(.6px)}
+:root[data-bg=night] .bg-day{display:none}:root[data-bg=night] .bg-night{display:block}
+.bgphoto:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,12,14,.50) 0%,rgba(12,12,14,.58) 50%,rgba(12,12,14,.74) 100%)}
+:root[data-bg=night] .bgphoto:after{background:linear-gradient(180deg,rgba(10,12,18,.30) 0%,rgba(10,12,18,.42) 50%,rgba(10,12,18,.66) 100%)}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.fab{position:fixed;right:14px;z-index:2;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;font-size:20px;line-height:1;display:grid;place-items:center;background:color-mix(in srgb,var(--card) 85%,transparent);backdrop-filter:blur(6px);color:var(--ink)}
+#snowbtn{bottom:14px}#themebtn{bottom:66px}
+#snowbtn[aria-pressed=false]{opacity:.55}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<div class="bgphoto" aria-hidden="true"><i class="bg-day"></i><i class="bg-night"></i></div>
+<canvas id="snow" aria-hidden="true"></canvas>
+<button class="fab" id="themebtn" type="button" aria-label="Ночной фон" title="Ночной фон"></button>
+<button class="fab" id="snowbtn" type="button" aria-pressed="true" aria-label="Снег: выключить" title="Снег">❄</button>
+
+<main class="wrap">
+  <div class="live"><i></i>Москва-Live · редакция</div>
+  <h1>Редактор объявлений</h1>
+  <p class="sub">Вставь объявление, и редактор приведёт его к ППО. Можно сразу несколько, каждое с новой строки. Строку «Отправитель: …» можно не убирать.</p>
+
+  <section class="card">
+    <label class="f" for="in">Объявления</label>
+    <textarea id="in" placeholder="продам камри 70 за 8кк&#10;куплю номера а777мр&#10;салам натахе смоленской" spellcheck="false"></textarea>
+    <div class="nav">
+      <div class="l"><button class="go" id="run">Отредактировать</button><button id="clr">Очистить</button></div>
+      <button id="cpall" class="sm" hidden>Скопировать все готовые</button>
+    </div>
+    <p class="hint">Ctrl+Enter — отредактировать. Зелёные готовы к эфиру, жёлтые — проверь глазами, красные — отказ с пунктом ППО.</p>
+    <ul class="res" id="res" aria-live="polite"></ul>
+  </section>
+
+  <p class="rule">Редактор работает по правилам ППО и каталогу транспорта wiki.rmrp.ru (снят 03.12.2026), без ИИ. Он не угадывает: если не уверен, ставит жёлтую пометку. Окончательное решение — за тобой: за неверную редакцию отвечает сотрудник (1.3).</p>
+</main>
+
+<script src="catalog.js"></script>
+<script src="engine.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LBL={ok:'Готово',check:'Проверь',reject:'Отказ'};
+function split(text){ const out=[]; text.split(/\r?\n/).forEach(l=>{ const s=l.trim(); if(!s) return; if(/^отправитель\s*:/i.test(s) && out.length) out[out.length-1]+=' '+s; else out.push(s); }); return out; }
+async function copy(t,btn){ try{ await navigator.clipboard.writeText(t); }catch(e){ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(_){} ta.remove(); }
+  if(btn){ const o=btn.textContent; btn.textContent='Скопировано'; setTimeout(()=>btn.textContent=o,1200); } }
+function run(){
+  const ads=split($('in').value); const res=$('res'); res.innerHTML='';
+  if(!ads.length){ res.innerHTML='<p class="empty">Вставь хотя бы одно объявление.</p>'; $('cpall').hidden=true; return; }
+  const ready=[];
+  ads.forEach((a,i)=>{ const r=PPOEditor.edit(a); if(r.status!=='reject') ready.push(r.out);
+    const li=document.createElement('li'); li.className=r.status;
+    li.innerHTML=`<span class="badge">${LBL[r.status]}</span><div class="src">Подали: ${esc(a.replace(/\s*Отправитель\s*:.*$/i,''))}</div>
+      <div class="row"><div class="out">${esc(r.out)}</div>${r.status!=='reject'?'<button class="sm cp">Копировать</button>':''}</div>
+      ${r.notes.length?'<ul class="notes">'+r.notes.map(n=>`<li class="${n.k==='check'?'c':n.k==='reject'?'r':''}">${esc(n.t)}</li>`).join('')+'</ul>':''}`;
+    const b=li.querySelector('.cp'); if(b) b.onclick=()=>copy(r.out,b);
+    res.appendChild(li); });
+  $('cpall').hidden=ready.length<2; $('cpall').onclick=()=>copy(ready.join('\n'),$('cpall'));
+}
+$('run').onclick=run;
+$('clr').onclick=()=>{ $('in').value=''; $('res').innerHTML=''; $('cpall').hidden=true; $('in').focus(); };
+$('in').addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); run(); } });
+})();
+// фон день/ночь
+(()=>{ const r=document.documentElement, b=document.getElementById('themebtn');
+ const SUN='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>', MOON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+ const night=()=>r.dataset.bg==='night';
+ const paint=()=>{ const n=night(); b.innerHTML=n?SUN:MOON; b.setAttribute('aria-label',n?'Дневной фон':'Ночной фон'); b.title=n?'Дневной фон':'Ночной фон'; };
+ try{ if(localStorage.getItem('bg')==='night') r.dataset.bg='night'; }catch(e){}
+ b.onclick=()=>{ if(night()) delete r.dataset.bg; else r.dataset.bg='night'; try{ localStorage.setItem('bg',night()?'night':'day'); }catch(e){} paint(); };
+ paint(); })();
+// снег
+(()=>{ const cv=document.getElementById('snow'), btn=document.getElementById('snowbtn'), cx=cv.getContext('2d');
+ const rm=matchMedia('(prefers-reduced-motion: reduce)');
+ let on; try{ const s=localStorage.getItem('snow'); on=s===null?!rm.matches:s==='1'; }catch(e){ on=!rm.matches; }
+ let W=0,H=0,D=1,F=[],raf=0,last=0;
+ function size(){ D=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; cv.width=W*D; cv.height=H*D; cx.setTransform(D,0,0,D,0,0);
+  const n=Math.min(180,Math.round(W*H/11000)); while(F.length<n) F.push(mk(true)); F.length=n; }
+ function mk(any){ const r=Math.random()**2*3.4+0.8; return {x:Math.random()*W,y:any?Math.random()*H:-10,r,v:0.25+r*0.32,w:Math.random()*6.28,s:0.4+Math.random()*0.8,a:0.35+Math.random()*0.55}; }
+ function tick(ts){ const dt=Math.min(50,ts-(last||ts))/16.7; last=ts; cx.clearRect(0,0,W,H);
+  for(const f of F){ f.y+=f.v*dt; f.w+=0.012*f.s*dt; f.x+=Math.sin(f.w)*0.35*dt;
+   if(f.y>H+10) Object.assign(f,mk(false)); if(f.x<-10) f.x=W+10; if(f.x>W+10) f.x=-10;
+   cx.beginPath(); cx.arc(f.x,f.y,f.r,0,6.283); cx.fillStyle=`rgba(255,255,255,${f.a})`; cx.fill(); }
+  raf=requestAnimationFrame(tick); }
+ function start(){ if(raf||!on||document.hidden) return; cv.style.display=''; last=0; raf=requestAnimationFrame(tick); }
+ function stop(){ cancelAnimationFrame(raf); raf=0; }
+ function set(v){ on=v; btn.setAttribute('aria-pressed',v); btn.setAttribute('aria-label','Снег: '+(v?'выключить':'включить')); try{ localStorage.setItem('snow',v?'1':'0'); }catch(e){}
+  if(v) start(); else { stop(); cx.clearRect(0,0,W,H); cv.style.display='none'; } }
+ btn.onclick=()=>set(!on);
+ addEventListener('resize',size); document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+ size(); set(on); })();
+</script>
+</body>
+</html>
