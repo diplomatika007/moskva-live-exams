@@ -141,6 +141,7 @@ async function unlock(code,silent){
     try{ localStorage.setItem(LS,code.trim()); }catch(e){}
     $('gate').hidden=true; $('ed').hidden=false; $('who').hidden=false; $('whoname').textContent='Вход: '+(c.name||'сотрудник');
     $('in').focus();
+    if(!window.__revTimer){ const myId=await devId(d.pub); window.__revTimer=setInterval(async()=>{ try{ const rv=await getJSON('revoked.json'); if(rv.indexOf(myId)>=0){ clearInterval(window.__revTimer); try{ localStorage.removeItem(LS); }catch(_){} location.reload(); } }catch(_){} },120000); }
   }catch(e){ if(!silent) $('gerr').textContent=e.message||'Не удалось войти.'; else { try{ localStorage.removeItem(LS); }catch(_){} $('gerr').textContent=e.message; } }
   finally{ $('enter').disabled=false; $('enter').textContent='Войти'; }
 }
