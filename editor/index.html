@@ -9,6 +9,7 @@
 <style>
 :root{color-scheme:dark;--bg:#141416;--card:#1d1d21;--ink:#f1f0ee;--mut:#a3a29f;--line:#2e2e33;--red:#ff4d55;--ok:#4fd18f;--warn:#ffb547;--soft:#18181b}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Golos Text",system-ui,sans-serif;overflow-x:clip}
 .wrap{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:clamp(20px,4vw,48px) clamp(16px,4vw,32px)}
 @media(min-width:1500px){.wrap{zoom:1.2}}@media(min-width:2000px){.wrap{zoom:1.45}}@media(min-width:2800px){.wrap{zoom:1.8}}
@@ -62,6 +63,7 @@ button.sm{min-height:36px;padding:0 14px;font-size:14px}
 #snowbtn[aria-pressed=false]{opacity:.55}
 .sr{position:absolute;left:-9999px}
 .err{color:var(--red);font-size:14px;margin:8px 0 0;min-height:1px}
+.codebox{font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere;margin:0 0 8px;user-select:all}
 .who{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:-8px 0 12px;font-size:14px;color:#d0cfcc;text-shadow:0 1px 10px rgba(0,0,0,.7)}
 button:disabled{opacity:.5;cursor:wait}
 </style>
@@ -79,9 +81,15 @@ button:disabled{opacity:.5;cursor:wait}
 
   <section class="card" id="gate">
     <h2>Вход по коду</h2>
-    <p class="hint" style="margin:0 0 12px">Редактор доступен только сотрудникам. Код выдаёт глава отдела лично — он именной, не передавай его другим.</p>
-    <label class="f" for="code">Код доступа</label>
-    <textarea id="code" style="min-height:70px;font-family:ui-monospace,Menlo,monospace;font-size:14px" placeholder="ML-…" spellcheck="false" autocomplete="off"></textarea>
+    <p class="hint" style="margin:0 0 12px">Редактор доступен только сотрудникам. Код выдаёт глава отдела, и работает он только на этом устройстве и в этом браузере.</p>
+    <div id="reqbox">
+      <label class="f">1. Твой запрос на доступ</label>
+      <div class="codebox" id="req">Создаю…</div>
+      <div class="nav" style="margin-top:0"><div class="l"><button class="sm" id="cpreq">Скопировать запрос</button></div></div>
+      <p class="hint" style="margin:0 0 14px">Отправь запрос главе отдела. В ответ он пришлёт код, который откроет редактор только здесь.</p>
+    </div>
+    <label class="f" for="code">2. Код доступа от главы отдела</label>
+    <textarea id="code" style="min-height:70px;font-family:ui-monospace,Menlo,monospace;font-size:14px" placeholder="ML2-…" spellcheck="false" autocomplete="off"></textarea>
     <p class="err" id="gerr" role="alert"></p>
     <div class="nav"><div class="l"><button class="go" id="enter">Войти</button></div></div>
   </section>
@@ -109,12 +117,24 @@ const $=id=>document.getElementById(id);
 // ---- вход ----
 const LS='ml-editor-code';
 async function getJSON(u){ const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('net'); return r.json(); }
+// ключ устройства: создаётся один раз, хранится в браузере и не извлекается
+function idb(){ return new Promise((ok,no)=>{ const r=indexedDB.open('ml-editor',1); r.onupgradeneeded=()=>r.result.createObjectStore('k'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }); }
+async function idbGet(k){ const db=await idb(); return new Promise((ok,no)=>{ const q=db.transaction('k').objectStore('k').get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>no(q.error); }); }
+async function idbSet(k,v){ const db=await idb(); return new Promise((ok,no)=>{ const tx=db.transaction('k','readwrite'); tx.objectStore('k').put(v,k); tx.oncomplete=()=>ok(); tx.onerror=()=>no(tx.error); }); }
+let DEV=null;
+async function device(){ if(DEV) return DEV; let d=await idbGet('dev');
+  if(!d){ const kp=await crypto.subtle.generateKey(EC,false,['deriveBits']); d={priv:kp.privateKey,pub:new Uint8Array(await crypto.subtle.exportKey('raw',kp.publicKey))}; await idbSet('dev',d); d=await idbGet('dev'); if(!d) throw new Error('store'); }
+  DEV=d; return d; }
+(async()=>{ try{ const d=await device(); const req='MLR-'+b64u(d.pub); $('req').textContent=req; $('cpreq').onclick=()=>copy(req,$('cpreq')); }
+  catch(e){ $('req').textContent='Не удалось создать ключ устройства. Открой редактор в обычном (не приватном) окне браузера.'; } })();
 async function unlock(code,silent){
   $('gerr').textContent=''; $('enter').disabled=true; $('enter').textContent='Проверяю…';
   try{
-    let c; try{ c=await readCode(code); }catch(e){ throw new Error('Код не подходит. Проверь, что скопирован целиком.'); }
+    let d; try{ d=await device(); }catch(e){ throw new Error('Браузер не даёт сохранить ключ устройства. Открой редактор не в приватном режиме.'); }
+    let adm; try{ adm=await getJSON('admin.json'); }catch(e){ throw new Error('Нет связи с сайтом, попробуй ещё раз.'); }
+    let c; try{ c=await readCode(d.priv,ub64u(adm.pub),code); }catch(e){ throw new Error('Код не подходит для этого устройства. Он выдаётся под запрос конкретного браузера — отправь главе отдела запрос выше.'); }
     let rev=[]; try{ rev=await getJSON('revoked.json'); }catch(e){}
-    if(rev.indexOf(c.id)>=0) throw new Error('Этот код отозван. Обратись к главе отдела.');
+    if(rev.indexOf(await devId(d.pub))>=0) throw new Error('Доступ для этого устройства отозван. Обратись к главе отдела.');
     const pkg=await getJSON('app.enc.json');
     let src; try{ src=dec.decode(await open_(await aesKey(c.K),ub64u(pkg.ct),ub64u(pkg.iv))); }catch(e){ throw new Error('Код устарел — попроси новый у главы отдела.'); }
     if(!window.PPOEditor){ await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=URL.createObjectURL(new Blob([src],{type:'text/javascript'})); s.onload=ok; s.onerror=no; document.body.appendChild(s); }); }
