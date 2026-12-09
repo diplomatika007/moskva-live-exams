@@ -64,6 +64,7 @@ button.sm{min-height:36px;padding:0 14px;font-size:14px}
 .sr{position:absolute;left:-9999px}
 .err{color:var(--red);font-size:14px;margin:8px 0 0;min-height:1px}
 .codebox{font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere;margin:0 0 8px;user-select:all}
+.upd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--warn) 18%,var(--card));border:1px solid var(--warn);font-size:14px}
 .who{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:-8px 0 12px;font-size:14px;color:#d0cfcc;text-shadow:0 1px 10px rgba(0,0,0,.7)}
 button:disabled{opacity:.5;cursor:wait}
 </style>
@@ -94,6 +95,7 @@ button:disabled{opacity:.5;cursor:wait}
     <div class="nav"><div class="l"><button class="go" id="enter">Войти</button></div></div>
   </section>
 
+  <div class="upd" id="upd" hidden>Вышло обновление редактора. <button class="sm go" onclick="location.reload()">Обновить</button></div>
   <div class="who" id="who" hidden><span id="whoname"></span><button class="sm" id="logout">Выйти</button></div>
 
   <section class="card" id="ed" hidden>
@@ -141,7 +143,9 @@ async function unlock(code,silent){
     try{ localStorage.setItem(LS,code.trim()); }catch(e){}
     $('gate').hidden=true; $('ed').hidden=false; $('who').hidden=false; $('whoname').textContent='Вход: '+(c.name||'сотрудник');
     $('in').focus(); $('ver').textContent='Версия редактора: '+(PPOEditor.version||'?');
-    if(!window.__revTimer){ const myId=await devId(d.pub); window.__revTimer=setInterval(async()=>{ try{ const rv=await getJSON('revoked.json'); if(rv.indexOf(myId)>=0){ clearInterval(window.__revTimer); try{ localStorage.removeItem(LS); }catch(_){} location.reload(); } }catch(_){} },120000); }
+    if(!window.__revTimer){ const myId=await devId(d.pub); const chk=async()=>{ try{ const rv=await getJSON('revoked.json'); if(rv.indexOf(myId)>=0){ clearInterval(window.__revTimer); try{ localStorage.removeItem(LS); }catch(_){} location.reload(); return; } }catch(_){}
+        try{ const vj=await getJSON('version.json'); if(vj&&vj.v&&PPOEditor.version&&vj.v!==PPOEditor.version) $('upd').hidden=false; }catch(_){} };
+      window.__revTimer=setInterval(chk,120000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) chk(); }); }
   }catch(e){ if(!silent) $('gerr').textContent=e.message||'Не удалось войти.'; else { try{ localStorage.removeItem(LS); }catch(_){} $('gerr').textContent=e.message; } }
   finally{ $('enter').disabled=false; $('enter').textContent='Войти'; }
 }
