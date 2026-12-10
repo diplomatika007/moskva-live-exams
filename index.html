@@ -196,7 +196,17 @@ input[type=date]{font:16px "Golos Text",sans-serif;color:var(--ink);background:v
 .otabs{display:flex;gap:6px;margin-top:18px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .otab{min-height:42px;border-radius:10px 10px 0 0;border-bottom:none;background:transparent;color:var(--mut);display:flex;align-items:center;gap:8px;white-space:nowrap;padding:0 16px}
 .otab.on{background:var(--soft);color:var(--ink);border-color:var(--line);box-shadow:inset 0 -2px 0 var(--red)}
-.otab .cnt:empty{display:none}.opane{padding-top:14px}.opane[hidden]{display:none}
+.otab .cnt:empty{display:none}
+.otab{flex:none}
+@media (max-width:700px){
+ .otabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-bottom:none;overflow:visible;margin-top:14px}
+ .otab{border-radius:10px;border:1px solid var(--line);justify-content:center;white-space:normal;text-align:center;padding:8px 10px;min-height:46px;line-height:1.2}
+ .otab.on{box-shadow:inset 0 -3px 0 var(--red)}
+ .rcode{margin-left:0;width:100%}.rhead .rmeta{margin-left:0}
+ .ract>*,.rcode>*{flex:1 1 auto}.ract input{flex:1 1 100%!important}
+ .radd input,.radd select{flex:1 1 140px;max-width:none!important;width:auto}.radd button{flex:1 1 100%}
+ .rdet .nav button{width:100%}
+}.opane{padding-top:14px}.opane[hidden]{display:none}
 .solo>.own{margin-top:0;border-top:none;padding-top:0}
 .rimp{margin-bottom:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft)}.rimp summary{cursor:pointer;font-weight:600}
 </style>
