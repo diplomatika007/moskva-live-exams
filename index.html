@@ -191,6 +191,8 @@ input[type=date]{font:16px "Golos Text",sans-serif;color:var(--ink);background:v
 .rstaff{margin:8px 0 4px}.rstaff summary{cursor:pointer;font-size:14px;font-weight:600}
 .rsl{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}.rsl li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}.rsl li>span:last-child{display:flex;gap:6px}
 .rnew{gap:6px;margin-top:6px}.rnew input{min-height:40px}.rgrid select{min-height:44px}
+.ochk{margin-top:14px}.ochkrow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}.ochkrow textarea{flex:1;min-width:240px;min-height:52px}.ochkrow button{align-self:flex-end}
+.rok{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);font-weight:600;font-size:14px}.rpen.ok{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
 .rimp{margin-bottom:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft)}.rimp summary{cursor:pointer;font-weight:600}
 </style>
 </head>
@@ -647,19 +649,9 @@ function ownerPanel(){
   const el=document.getElementById('own'); if(!el) return;
   const ready=Object.values(TESTS).filter(t=>t.ready);
   el.innerHTML=`<div class="own"><div class="ohead"><h2>Панель экзаменатора</h2><span class="tag">видно владельцу и проверяющим</span></div>
-   <div class="ogrid">
-    <div class="obox"><h3>Выдать код допуска</h3>
-      <label class="f" for="it">Экзамен</label><select id="it">${Object.values(TESTS).map(t=>`<option value="${t.key}" ${t.ready?'':'disabled'}>${esc(t.name)}${t.ready?'':' — скоро'}</option>`).join('')}</select>
-      <label class="f" for="iname" style="margin-top:10px">Стажёр (для списка)</label><input type="text" id="iname" autocomplete="off" placeholder="Имя Фамилия">
-      <label class="f" for="imin" style="margin-top:10px">Код действует</label><select id="imin"><option value="15">15 минут</option><option value="30" selected>30 минут</option><option value="60">1 час</option><option value="120">2 часа</option></select>
-      <div class="nav" style="margin-top:12px"><span></span><button class="go" id="ib">Выдать код</button></div>
-      <div id="iout"></div></div>
-    <div class="obox"><h3>Проверить результат</h3>
-      <label class="f" for="pc">Код результата от стажёра</label>
-      <textarea id="pc" placeholder="MZ.…"></textarea>
-      <p class="err" id="pe"></p>
-      <div class="nav" style="margin-top:6px"><span></span><button class="go" id="pb">Проверить и сохранить</button></div></div>
-   </div>
+   <div class="obox ochk"><h3>Проверить результат</h3>
+     <div class="ochkrow"><textarea id="pc" placeholder="Вставь код результата от стажёра: MZ.…"></textarea><button class="go" id="pb">Проверить и сохранить</button></div>
+     <p class="err" id="pe"></p><p class="hint" style="margin:4px 0 0">Код допуска выдаётся в карточке стажёра: открой его в списке ниже и нажми «Выдать код».</p></div>
    <details class="fold" data-fold="ppl"${foldOpen('ppl')?' open':''}><summary><h3>Список стажёров</h3><span class="cnt" id="pcnt"></span><span class="chev" aria-hidden="true"></span></summary>
     ${rosterHead()}</details>
    <details class="fold" data-fold="iss"${foldOpen('iss')?' open':''}><summary><h3>Выданные коды</h3><span class="cnt" id="isc"></span><span class="chev" aria-hidden="true"></span></summary>
@@ -680,14 +672,6 @@ function ownerPanel(){
   document.getElementById('xc').onclick=async()=>{ try{ const n=await exportTable(+document.getElementById('xd').value,'tsv'); xm.style.color=''; xm.textContent=n?'Скопировано строк: '+n+'. Вставь в таблицу (Ctrl+V).':'За этот период результатов нет.'; }catch(e){ xm.style.color='var(--red)'; xm.textContent='Не удалось скопировать — попробуй «Скачать CSV».'; } };
   document.getElementById('xf').onclick=async()=>{ try{ const n=await exportTable(+document.getElementById('xd').value,'csv'); xm.style.color=''; xm.textContent=n?'Файл скачан: '+n+' строк. Открывается в Excel и Google Таблицах.':'За этот период результатов нет.'; }catch(e){ xm.style.color='var(--red)'; xm.textContent='Скачивание заблокировано — используй «Скопировать для таблицы».'; } };
   if(!db){ ['is','ps'].forEach(id=>document.getElementById(id).textContent='Хранилище недоступно в этом окне.'); }
-  document.getElementById('ib').onclick=async()=>{
-    const t=document.getElementById('it').value, mins=+document.getElementById('imin').value, who=document.getElementById('iname').value.trim();
-    const a=await issueCode(t,mins,who,''); const out=document.getElementById('iout'); const bl=who?blFor(nkey(who)):null;
-    out.innerHTML=`<div class="acode"><span id="acv"></span><button id="acp">Скопировать</button></div><p class="hint">Действует до ${esc(new Date(a.exp).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}))} · ${esc(TESTS[t].name)}${who?' · '+esc(who):''}</p>${bl?`<p class="err">${esc(bl.name)} в чёрном списке до ${esc(fmtD(bl.arc.bl))} (ст. 2.6).</p>`:''}`;
-    document.getElementById('acv').textContent=a.code;
-    document.getElementById('acp').onclick=async e=>{ try{ await navigator.clipboard.writeText(a.code); e.target.textContent='Скопировано'; }catch(_){ e.target.textContent='Выдели и скопируй'; } };
-    if(who&&!bl) rosterAutoAdd(who);
-  };
   document.getElementById('pb').onclick=async()=>{
     const pe=document.getElementById('pe'); pe.textContent=''; pe.style.color='';
     const r=await readCode(document.getElementById('pc').value);
@@ -697,12 +681,19 @@ function ownerPanel(){
     const test=p.tt||'P', ak=p.x||'';
     let dup=false; if(ak && ak!=='TEST'){ dup=lastRes.some(x=>x.access===ak && x.test===test && x.id!==id); }
     if(lastRes.some(x=>x.id===id)){ pe.textContent='Этот результат уже сохранён.'; return; }
+    const iss=ak&&ak!=='TEST'?lastIss.find(c=>c.k===ak&&c.test===test):null; const rrid=(iss&&iss.rid)||'';
     const forged=!!r.forged; const ex=+p.e||0, T0=TESTS[test]||TESTS.P, late=!!(ex && ak!=='TEST' && NOW()>ex+(T0.mins+15)*60000);
-    try{ await db.collection('results').doc(id).set({exp:ex,late,forged,name:String(p.n||''),at:String(p.d||''),variant:String(p.v||''),score:+p.s||0,total:+p.t||0,answers:p.a||[],savedAt:new Date().toISOString(),savedBy:me||'',test,access:ak,dup,preview:ak==='TEST'});
+    try{ await db.collection('results').doc(id).set({exp:ex,late,forged,name:String(p.n||''),at:String(p.d||''),variant:String(p.v||''),score:+p.s||0,total:+p.t||0,answers:p.a||[],savedAt:new Date().toISOString(),savedBy:me||'',test,access:ak,dup,preview:ak==='TEST',rid:rrid});
       document.getElementById('pc').value='';
       if(forged){ pe.textContent='Сохранено, но балл в коде не совпадает с ответами — похоже на подделку. Результат не засчитан.'; }
       else if(dup){ pe.textContent='Сохранено, но это ПОВТОРНАЯ попытка по тому же коду допуска — не засчитывается.'; }
       else { pe.style.color='var(--ok)'; pe.textContent='Код верный, результат сохранён: '+(p.n||'')+' — '+p.s+'/'+p.t; }
+      const rec=(rrid&&ROS.find(x=>x.id===rrid))||activeFor(nkey(p.n||''));
+      const lb=document.createElement('button'); lb.className='del'; lb.style.marginLeft='10px';
+      if(rec){ lb.textContent='Открыть карточку'; lb.onclick=()=>rOpen(rec.id); }
+      else if(String(p.n||'').trim().length>=3&&ak!=='TEST'){ lb.textContent='Добавить в список'; lb.onclick=async()=>{ lb.disabled=true; const nid=await rAdd(p.n,'',todayStr(),'manual'); if(nid) setTimeout(()=>rOpen(nid),400); }; }
+      else lb.remove();
+      if(lb.textContent) pe.appendChild(lb);
     }catch(e){ pe.textContent='Не удалось сохранить ('+(e&&e.code||'ошибка')+').'; }
   };
   document.querySelectorAll('#fc .chip').forEach(c=>c.onclick=()=>{ filt=c.dataset.f; document.querySelectorAll('#fc .chip').forEach(x=>x.classList.toggle('on',x===c)); drawRes(); });
@@ -711,7 +702,7 @@ function ownerPanel(){
   const t1=setTimeout(()=>{ const ps=document.getElementById('ps'); if(ps&&!lastRes.length) ps.textContent='Не получается загрузить — проверь соединение.'; },10000);
   unsub=db.collection('results').orderBy('savedAt','desc').limit(500).onSnapshot(snap=>{ if(!snap.metadata.fromCache) clearTimeout(t1); lastRes=snap.docs.map(x=>({id:x.id,...x.data()})); drawRes(); drawIss(); },
     e=>{ clearTimeout(t1); const ps=document.getElementById('ps'); if(ps) ps.textContent='Список недоступен ('+e.code+').'; });
-  unsubI=db.collection('issued').orderBy('issuedAt','desc').limit(50).onSnapshot(snap=>{ lastIss=snap.docs.map(x=>({id:x.id,...x.data()})); drawIss(); }, e=>{ const is=document.getElementById('is'); if(is) is.textContent='Список недоступен ('+e.code+').'; });
+  unsubI=db.collection('issued').orderBy('issuedAt','desc').limit(200).onSnapshot(snap=>{ lastIss=snap.docs.map(x=>({id:x.id,...x.data()})); drawIss(); }, e=>{ const is=document.getElementById('is'); if(is) is.textContent='Список недоступен ('+e.code+').'; });
   rosterSub();
 }
 function drawIss(){
@@ -771,7 +762,12 @@ const recKeys=r=>(r.keys&&r.keys.length?r.keys:[nkey(r.name)]);
 function penStat(r){ const p=(r.pen||[]).filter(x=>!x.off); const w=p.filter(x=>x.t==='w').length, rr=p.filter(x=>x.t==='r').length; return {w:w%3, r:rr+Math.floor(w/3)}; }
 function blFor(key){ const now=Date.now(); return ROS.find(r=>r.status==='arc'&&r.arc&&r.arc.bl&&Date.parse(r.arc.bl)>now&&recKeys(r).includes(key)); }
 function activeFor(key){ return ROS.find(r=>r.status!=='arc'&&recKeys(r).includes(key)); }
-function resFor(r){ const ks=recKeys(r); return lastRes.filter(x=>!x.preview&&ks.includes(nkey(x.name))); }
+function resFor(r){ const ks=recKeys(r); const mine=new Set(lastIss.filter(c=>c.rid===r.id).map(c=>c.k+'|'+c.test));
+  return lastRes.filter(x=>!x.preview&&(x.rid===r.id||mine.has((x.access||'')+'|'+(x.test||'P'))||(!x.rid&&ks.includes(nkey(x.name))))); }
+function rOpen(id){ ropen=id; rview='act'; const r=ROS.find(x=>x.id===id); if(r&&r.status==='arc') rview='arc'; document.querySelectorAll('#rvc .chip').forEach(x=>x.classList.toggle('on',x.dataset.v===rview));
+  const d=document.querySelector('details[data-fold=ppl]'); if(d) d.open=true; drawRoster(true); const li=document.querySelector('.rrow.open'); if(li) li.scrollIntoView({behavior:'smooth',block:'start'}); }
+function canPromote(r){ if(r.status==='arc') return ''; if(r.rank===1&&passedTest(r,'V')) return 'Сдал вступительный экзамен — можно повысить до «Рекламный агент».';
+  if(r.rank===2&&passedTest(r,'P')&&passedTest(r,'U')) return 'Сдал ППО и устав — после собеседования можно повысить до «Редактор».'; return ''; }
 function examChips(r){ const rs=resFor(r); const by={}; rs.forEach(x=>{ (by[x.test||'P']=by[x.test||'P']||[]).push(x); });
   return Object.keys(TESTS).filter(k=>by[k]).map(k=>{ const T=TESTS[k], cnt=by[k].filter(counted); const passed=cnt.some(x=>(x.score||0)>=T.pass); const best=cnt.reduce((m,x)=>Math.max(m,x.score||0),-1);
     return `<span class="pchip ${passed?'ok':'bad'}"><b>${esc(T.name)}</b> ${passed?'сдал':'не сдал'}${best>=0?' · '+best+'/'+T.total:''}${cnt.length>1?' · '+cnt.length+' поп.':''}</span>`; }).join(''); }
@@ -831,13 +827,14 @@ function rRow(r){ const u=r.status==='arc'?null:urg(r); const ps=penStat(r); con
   const arcTxt=r.status==='arc'&&r.arc?`<span class="tag">${esc(AR[r.arc.r]||'Архив')}${r.arc.r==='dept'&&r.arc.dept?': '+esc(r.arc.dept):''} · ${esc(fmtD(r.arc.at))}</span>${r.arc.bl&&Date.parse(r.arc.bl)>Date.now()?`<span class="rpen r">ЧС до ${esc(fmtD(r.arc.bl))}</span>`:''}`:'';
   return `<li class="rrow ${u?u.lvl:'arc'}${open?' open':''}" data-id="${esc(r.id)}"><button class="rhead" data-open="${esc(r.id)}" aria-expanded="${open}">
     <span class="rname">${esc(r.name)}${r.st?` <span class="rst">#${esc(fmtSt(r.st))}</span>`:''}</span>
-    <span class="rmeta">${r.status==='arc'?arcTxt:`<span class="tag rk${r.rank}">${esc(RANKS[r.rank]||'')}</span><span class="rday">${esc(u.txt)}</span>${pen}`}</span>
+    <span class="rmeta">${r.status==='arc'?arcTxt:`<span class="tag rk${r.rank}">${esc(RANKS[r.rank]||'')}</span><span class="rday">${esc(u.txt)}</span>${canPromote(r)?'<span class="rpen ok">можно повысить</span>':''}${pen}`}</span>
     <span class="pchips">${examChips(r)}</span></button>${open?rDetail(r):''}</li>`; }
 function rDetail(r){ const ps=penStat(r); const arc=r.status==='arc'; const nt=nextTest(r); const c=RCODE[r.id];
   const pens=(r.pen||[]).map(p=>{ const old=!p.off&&(Date.now()-Date.parse(p.at))>7*DAYMS&&!(r.pen||[]).some(q=>!q.off&&Date.parse(q.at)>Date.parse(p.at));
     return `<li class="${p.off?'off':''}"><b class="${p.t==='r'?'tr':'tw'}">${p.t==='r'?'Выговор':'Предупреждение'}</b> · ${esc(fmtDT(p.at))} · ${esc(who(p.by))}${p.why?' — '+esc(p.why):''}${p.off?` <span class="tag">снято ${esc(fmtD(p.off.at))}</span>`:` ${old?'<span class="tag">можно аннулировать, ст. 6.5</span> ':''}<button class="del" data-pof="${esc(p.id)}">Снять</button>`}</li>`; }).join('');
   const log=(r.log||[]).slice(0,12).map(l=>`<li>${esc(fmtDT(l.at))} · ${esc(who(l.by))} — ${esc(l.a)}</li>`).join('');
   return `<div class="rdet">
+   ${canPromote(r)?`<p class="rok">${esc(canPromote(r))}</p>`:''}
    ${!arc&&ps.r>=3?'<p class="ralert">3 выговора — основание для увольнения (ст. 2.3, 6.2).</p>':''}
    ${!arc&&r.rank<3&&dayN(r.hired)>5?'<p class="ralert">Срок стажировки 5 дней вышел (ст. 3.24). По ст. 2.6 — увольнение и ЧС на 14 дней.</p>':''}
    ${!arc&&r.rank>=3&&urg(r).h>=48?'<p class="ralert">В кадровом резерве больше 48 часов (ст. 5.20).</p>':''}
@@ -877,7 +874,8 @@ function drawRoster(force){ const w=document.getElementById('rw'); if(!w) return
   if(rq){ const q=nkey(rq); list=list.filter(r=>nkey(r.name).includes(q)||(rq.replace(/\D/g,'').length>=3&&String(r.st||'').replace(/\D/g,'').includes(rq.replace(/\D/g,'')))); }
   let html=list.length?'<ul class="rl">'+list.map(rRow).join('')+'</ul>':`<p class="hint" style="margin:0">${rq?'Никого не нашлось.':rview==='act'?'Пока никого. Добавь стажёра выше или выдай ему код — он появится сам.':rview==='bl'?'Чёрный список пуст.':'Архив пуст.'}</p>`;
   if(rview==='act'&&!rq){ const known=new Set(); ROS.forEach(r=>recKeys(r).forEach(k=>known.add(k))); const extra=new Map();
-    lastRes.filter(x=>!x.preview).forEach(x=>{ const k=nkey(x.name); if(k&&!known.has(k)&&!extra.has(k)) extra.set(k,x.name); });
+    const ids=new Set(ROS.map(r=>r.id)); const linked=new Set(lastIss.filter(c=>c.rid&&ids.has(c.rid)).map(c=>c.k+'|'+c.test));
+    lastRes.filter(x=>!x.preview&&!(x.rid&&ids.has(x.rid))&&!linked.has((x.access||'')+'|'+(x.test||'P'))).forEach(x=>{ const k=nkey(x.name); if(k&&!known.has(k)&&!extra.has(k)) extra.set(k,x.name); });
     if(extra.size) html+=`<details class="rextra"><summary>Есть результаты, но нет в списке: ${extra.size}</summary><ul>${[...extra.values()].slice(0,40).map(n=>`<li><span>${esc(n)}</span><button class="del" data-addn="${esc(n)}">Добавить</button></li>`).join('')}</ul></details>`; }
   if(rview==='bl') html=`<details class="rimp"${(rImpOpen||!list.length)?' open':''}><summary>Импорт в чёрный список</summary>
     <p class="hint" style="margin:6px 0 8px">По строке на человека: <b>Имя Фамилия | паспорт | дата начала | дата окончания</b>. Можно вставить строки прямо из таблицы ЧС. Если окончания нет — ставится +14 дней (ст. 2.6). Истёкшие и уже внесённые пропускаются.</p>
