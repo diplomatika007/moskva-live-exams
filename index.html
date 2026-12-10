@@ -157,6 +157,37 @@ body{background:var(--bg)}
 .live,h1,.sub,.rule{text-shadow:0 1px 12px light-dark(rgba(255,255,255,.9),rgba(0,0,0,.75))}
 .sub{color:light-dark(#3f3e3c,#d0cfcc)}
 .rule{color:light-dark(#4a4946,#c4c3c0)!important}
+.radd{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.radd input[type=text]{flex:1;min-width:160px}
+input[type=date]{font:16px "Golos Text",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;color-scheme:dark}
+.rbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 10px}
+.rbar .chips{margin:0}.rbar input{flex:1;min-width:180px}
+.rl{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.rrow{border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:12px;background:var(--card);overflow:hidden}
+.rrow.warn{border-left-color:#f2a007}.rrow.over{border-left-color:var(--red)}.rrow.arc{border-left-color:var(--mut)}
+.rhead{all:unset;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;width:100%;padding:10px 12px;cursor:pointer}
+.rhead:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+.rhead .pchips{margin:0;flex-basis:100%}.rhead .pchips:empty{display:none}
+.rname{font-weight:600;font-size:16px}.rst{color:var(--mut);font-weight:400;font-size:13px}
+.rmeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}
+.rday{font-size:13px;font-weight:600;color:var(--ok)}.rrow.warn .rday{color:#f2a007}.rrow.over .rday{color:var(--red)}
+.tag.rk2{color:#f2a007;border-color:color-mix(in srgb,#f2a007 50%,transparent)}.tag.rk3{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
+.rpen{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}.rpen.w{background:color-mix(in srgb,#f2a007 22%,transparent);color:#f2a007}.rpen.r{background:color-mix(in srgb,var(--red) 22%,transparent);color:var(--red)}
+.rdet{border-top:1px solid var(--line);padding:12px;display:grid;gap:10px;background:var(--soft)}
+.rdet h4{margin:6px 0 0;font-size:14px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.rgrid .f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.rgrid input{min-height:44px}.rval{color:var(--ink);font-size:15px;padding:10px 0}
+.ract{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ract select{width:auto}.rcode{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto}
+.ralert{margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red);font-weight:600;font-size:14px}
+.rpl{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:14px}
+.rpl li{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rpl li.off{opacity:.55}.rpl .tw{color:#f2a007}.rpl .tr{color:var(--red)}
+.rlog summary,.rextra summary{cursor:pointer;font-size:14px;color:var(--mut)}
+.rlog ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--mut);display:grid;gap:4px}
+.rextra{margin-top:12px}.rextra ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
+.rextra li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.rarc{border-top:1px dashed var(--line);padding-top:10px}
 </style>
 </head>
 <body>
@@ -625,14 +656,13 @@ function ownerPanel(){
       <p class="err" id="pe"></p>
       <div class="nav" style="margin-top:6px"><span></span><button class="go" id="pb">Проверить и сохранить</button></div></div>
    </div>
+   <details class="fold" data-fold="ppl"${foldOpen('ppl')?' open':''}><summary><h3>Список стажёров</h3><span class="cnt" id="pcnt"></span><span class="chev" aria-hidden="true"></span></summary>
+    ${rosterHead()}</details>
    <details class="fold" data-fold="iss"${foldOpen('iss')?' open':''}><summary><h3>Выданные коды</h3><span class="cnt" id="isc"></span><span class="chev" aria-hidden="true"></span></summary>
     <p class="hint" id="is">Загружаю…</p><ul class="iss" id="il"></ul></details>
    <details class="fold" data-fold="res"${foldOpen('res')?' open':''}><summary><h3>Результаты</h3><span class="cnt" id="psc"></span><span class="chev" aria-hidden="true"></span></summary>
     <div class="chips" id="fc" style="margin-bottom:8px">${[['all','Все']].concat(Object.values(TESTS).map(t=>[t.key,t.name])).map(([k,n])=>`<button class="chip${filt===k?' on':''}" data-f="${k}">${esc(n)}</button>`).join('')}</div>
     <p class="hint" id="ps">Загружаю…</p><ol class="rev" id="pl"></ol></details>
-   <details class="fold" data-fold="ppl"${foldOpen('ppl')?' open':''}><summary><h3>Стажёры</h3><span class="cnt" id="pcnt"></span><span class="chev" aria-hidden="true"></span></summary>
-    <input type="text" id="pqs" placeholder="Поиск по имени" autocomplete="off" style="margin-bottom:10px">
-    <div id="pw"></div></details>
    <details class="fold" data-fold="exp"${foldOpen('exp')?' open':''}><summary><h3>Выгрузка в таблицу</h3><span class="chev" aria-hidden="true"></span></summary>
     <p class="hint" style="margin:0 0 10px">Берётся фильтр экзамена из «Результатов». «Скопировать» — потом вставь в Google Таблицы или Excel (Ctrl+V).</p>
     <div class="nav" style="margin-top:0;justify-content:flex-start;align-items:center"><select id="xd" style="width:auto"><option value="7">За 7 дней</option><option value="30" selected>За 30 дней</option><option value="0">За всё время</option></select>
@@ -641,18 +671,18 @@ function ownerPanel(){
     <p class="hint" style="margin:0 0 10px">По засчитанным попыткам (без повторных и пробных). Фильтр экзамена — тот же, что у результатов.</p>
     <div id="stw"></div></details></div>`;
   el.querySelectorAll('details.fold').forEach(d=>d.addEventListener('toggle',()=>foldSave(d.dataset.fold,d.open)));
-  document.getElementById('pqs').addEventListener('input',e=>{ pq=e.target.value; drawPeople(); });
+  rosterBind();
   const xm=document.getElementById('xm');
   document.getElementById('xc').onclick=async()=>{ try{ const n=await exportTable(+document.getElementById('xd').value,'tsv'); xm.style.color=''; xm.textContent=n?'Скопировано строк: '+n+'. Вставь в таблицу (Ctrl+V).':'За этот период результатов нет.'; }catch(e){ xm.style.color='var(--red)'; xm.textContent='Не удалось скопировать — попробуй «Скачать CSV».'; } };
   document.getElementById('xf').onclick=async()=>{ try{ const n=await exportTable(+document.getElementById('xd').value,'csv'); xm.style.color=''; xm.textContent=n?'Файл скачан: '+n+' строк. Открывается в Excel и Google Таблицах.':'За этот период результатов нет.'; }catch(e){ xm.style.color='var(--red)'; xm.textContent='Скачивание заблокировано — используй «Скопировать для таблицы».'; } };
   if(!db){ ['is','ps'].forEach(id=>document.getElementById(id).textContent='Хранилище недоступно в этом окне.'); }
   document.getElementById('ib').onclick=async()=>{
     const t=document.getElementById('it').value, mins=+document.getElementById('imin').value, who=document.getElementById('iname').value.trim();
-    const a=makeAccess(t,mins); const out=document.getElementById('iout');
-    out.innerHTML=`<div class="acode"><span id="acv"></span><button id="acp">Скопировать</button></div><p class="hint">Действует до ${esc(new Date(a.exp).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}))} · ${esc(TESTS[t].name)}${who?' · '+esc(who):''}</p>`;
+    const a=await issueCode(t,mins,who,''); const out=document.getElementById('iout'); const bl=who?blFor(nkey(who)):null;
+    out.innerHTML=`<div class="acode"><span id="acv"></span><button id="acp">Скопировать</button></div><p class="hint">Действует до ${esc(new Date(a.exp).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}))} · ${esc(TESTS[t].name)}${who?' · '+esc(who):''}</p>${bl?`<p class="err">${esc(bl.name)} в чёрном списке до ${esc(fmtD(bl.arc.bl))} (ст. 2.6).</p>`:''}`;
     document.getElementById('acv').textContent=a.code;
     document.getElementById('acp').onclick=async e=>{ try{ await navigator.clipboard.writeText(a.code); e.target.textContent='Скопировано'; }catch(_){ e.target.textContent='Выдели и скопируй'; } };
-    if(db){ try{ await db.collection('issued').doc(a.k+'-'+a.exp).set({k:a.k,test:t,name:who,exp:new Date(a.exp).toISOString(),issuedAt:new Date().toISOString(),by:me||''}); }catch(e){} }
+    if(who&&!bl) rosterAutoAdd(who);
   };
   document.getElementById('pb').onclick=async()=>{
     const pe=document.getElementById('pe'); pe.textContent=''; pe.style.color='';
@@ -678,6 +708,7 @@ function ownerPanel(){
   unsub=db.collection('results').orderBy('savedAt','desc').limit(500).onSnapshot(snap=>{ if(!snap.metadata.fromCache) clearTimeout(t1); lastRes=snap.docs.map(x=>({id:x.id,...x.data()})); drawRes(); drawIss(); },
     e=>{ clearTimeout(t1); const ps=document.getElementById('ps'); if(ps) ps.textContent='Список недоступен ('+e.code+').'; });
   unsubI=db.collection('issued').orderBy('issuedAt','desc').limit(50).onSnapshot(snap=>{ lastIss=snap.docs.map(x=>({id:x.id,...x.data()})); drawIss(); }, e=>{ const is=document.getElementById('is'); if(is) is.textContent='Список недоступен ('+e.code+').'; });
+  rosterSub();
 }
 function drawIss(){
   const is=document.getElementById('is'), il=document.getElementById('il'); if(!is||!il) return;
@@ -712,6 +743,145 @@ function drawPeople(){
       return `<span class="pchip ${passed?'ok':'bad'}" title="${esc(rs.map(r=>(r.score||0)+'/'+(r.total||0)+(counted(r)?'':' (не засчитан)')).join(' → '))}"><b>${esc(T.name)}</b> ${passed?'сдал':'не сдал'} · ${cnt.length} ${cnt.length===1?'попытка':cnt.length<5?'попытки':'попыток'}${best>=0?' · лучший '+best+'/'+(rs[0].total||T.total):''}${!passed&&fails>=2?' · ⚠ '+fails+' провала':''}</span>`; }).join('');
     return `<li><div class="q">${esc(o.name)}</div><div class="a">последний результат: ${esc(new Date(o.last).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</div><div class="pchips">${chips}</div></li>`; }).join('')+'</ul>';
 }
+/* ===== Список стажёров ===== */
+const RANKS=['','Стажёр','Рекламный агент','Редактор'];
+const DEPTS=['Отдел по работе с персоналом','Редакционный отдел','Программный отдел','Отдел внешних коммуникаций и событий'];
+const AR={dept:'Вступил в отдел',fail:'Не прошёл стажировку за 5 дней',quit:'Уволился по собственному желанию',rep3:'Уволен: 3 выговора',absent:'Уволен: отсутствие 7+ дней',other:'Другое'};
+const DAYMS=864e5;
+let unsubR=null, ROS=[], rq='', rview='act', ropen=null, PN={}, rPending=false, RCODE={}, rLoaded=false;
+const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const parseDay=s=>{ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m?new Date(+m[1],+m[2]-1,+m[3]):new Date(); };
+const dayN=s=>{ const b=new Date(); b.setHours(0,0,0,0); return Math.round((b-parseDay(s))/DAYMS)+1; };
+const fmtD=iso=>{ try{ return new Date(iso).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'}); }catch(e){ return ''; } };
+const fmtDT=iso=>{ try{ return new Date(iso).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } };
+const who=id=>id?(PN[id]||'проверяющий'):'—';
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const recKeys=r=>(r.keys&&r.keys.length?r.keys:[nkey(r.name)]);
+function penStat(r){ const p=(r.pen||[]).filter(x=>!x.off); const w=p.filter(x=>x.t==='w').length, rr=p.filter(x=>x.t==='r').length; return {w:w%3, r:rr+Math.floor(w/3)}; }
+function blFor(key){ const now=Date.now(); return ROS.find(r=>r.status==='arc'&&r.arc&&r.arc.bl&&Date.parse(r.arc.bl)>now&&recKeys(r).includes(key)); }
+function activeFor(key){ return ROS.find(r=>r.status!=='arc'&&recKeys(r).includes(key)); }
+function resFor(r){ const ks=recKeys(r); return lastRes.filter(x=>!x.preview&&ks.includes(nkey(x.name))); }
+function examChips(r){ const rs=resFor(r); const by={}; rs.forEach(x=>{ (by[x.test||'P']=by[x.test||'P']||[]).push(x); });
+  return Object.keys(TESTS).filter(k=>by[k]).map(k=>{ const T=TESTS[k], cnt=by[k].filter(counted); const passed=cnt.some(x=>(x.score||0)>=T.pass); const best=cnt.reduce((m,x)=>Math.max(m,x.score||0),-1);
+    return `<span class="pchip ${passed?'ok':'bad'}"><b>${esc(T.name)}</b> ${passed?'сдал':'не сдал'}${best>=0?' · '+best+'/'+T.total:''}${cnt.length>1?' · '+cnt.length+' поп.':''}</span>`; }).join(''); }
+function passedTest(r,k){ const T=TESTS[k]; return resFor(r).filter(counted).some(x=>(x.test||'P')===k&&(x.score||0)>=T.pass); }
+function nextTest(r){ const order=r.rank<=1?['V','P','U']:['P','U','V']; return order.find(k=>TESTS[k]&&TESTS[k].ready&&!passedTest(r,k))||order.find(k=>TESTS[k]&&TESTS[k].ready)||'P'; }
+function urg(r){ if(r.rank>=3){ const t=r.rankAt&&r.rankAt[3]?Date.parse(r.rankAt[3]):0; const h=t?(Date.now()-t)/36e5:0; return {lvl:h>=48?'over':h>=24?'warn':'ok', txt:t?('в резерве '+Math.floor(h)+' ч из 48'):'Редактор', h}; }
+  const n=dayN(r.hired); return {lvl:n>5?'over':n>=4?'warn':'ok', txt:n>5?('день '+n+' — срок вышел'):('день '+n+' из 5'), n}; }
+async function rUpd(id,patch,act){ if(!db) return; const r=ROS.find(x=>x.id===id); const now=new Date().toISOString();
+  const data={...patch, updatedAt:now}; if(act){ data.log=[{at:now,by:me||'',a:act}].concat((r&&r.log)||[]).slice(0,60); }
+  try{ await db.collection('roster').doc(id).update(data); }catch(e){ alert('Не удалось сохранить ('+(e&&e.code||'ошибка')+')'); } }
+async function rAdd(name,st,hired,src){ name=String(name||'').trim(); if(name.length<3||!db) return null; const id=rid(), now=new Date().toISOString();
+  const doc={name,keys:[nkey(name)],st:String(st||'').trim(),rank:1,hired:hired||todayStr(),by:me||'',notes:'',status:'act',arc:null,pen:[],rankAt:{1:now},src:src||'manual',createdAt:now,updatedAt:now,log:[{at:now,by:me||'',a:src==='code'?'Добавлен при выдаче кода':'Добавлен в список'}]};
+  try{ await db.collection('roster').doc(id).set(doc); return id; }catch(e){ return null; } }
+async function rosterAutoAdd(name){ const k=nkey(name); if(!k||k.length<3) return; if(activeFor(k)) return; await rAdd(name,'',todayStr(),'code'); }
+async function issueCode(t,mins,name,recId){ const a=makeAccess(t,mins);
+  if(db){ try{ await db.collection('issued').doc(a.k+'-'+a.exp).set({k:a.k,test:t,name:name||'',exp:new Date(a.exp).toISOString(),issuedAt:new Date().toISOString(),by:me||'',rid:recId||''}); }catch(e){} }
+  return a; }
+function rProfiles(){ if(!U) return; const ids=new Set(); ROS.forEach(r=>{ if(r.by) ids.add(r.by); (r.pen||[]).forEach(p=>p.by&&ids.add(p.by)); (r.log||[]).forEach(l=>l.by&&ids.add(l.by)); if(r.arc&&r.arc.by) ids.add(r.arc.by); });
+  const need=[...ids].filter(i=>!(i in PN)); if(!need.length) return; need.forEach(i=>PN[i]=PN[i]||''); U.profiles(need).then(ps=>{ need.forEach(i=>{ PN[i]=(ps&&ps[i]&&ps[i].name)||'проверяющий'; }); drawRoster(); }).catch(()=>{}); }
+function rosterSub(){ if(!db) return; if(unsubR) unsubR();
+  const t1=setTimeout(()=>{ if(!rLoaded){ const w=document.getElementById('rw'); if(w) w.innerHTML='<p class="hint" style="margin:0">Не получается загрузить список — проверь соединение.</p>'; } },10000);
+  unsubR=db.collection('roster').orderBy('updatedAt','desc').limit(500).onSnapshot(snap=>{ clearTimeout(t1); rLoaded=true; ROS=snap.docs.map(x=>({id:x.id,...x.data()})); rProfiles(); drawRoster(); },
+    e=>{ clearTimeout(t1); const w=document.getElementById('rw'); if(w) w.innerHTML='<p class="hint" style="margin:0">Список недоступен ('+esc(e.code||'')+').</p>'; }); }
+function rosterHead(){ return `<div class="radd">
+   <input type="text" id="ran" placeholder="Имя Фамилия" autocomplete="off"><input type="text" id="ras" placeholder="Статик ID" autocomplete="off" style="max-width:140px">
+   <input type="date" id="rad" value="${todayStr()}" title="Дата трудоустройства"><button class="go" id="rab">Добавить</button></div><p class="err" id="rae"></p>
+   <div class="rbar"><div class="chips" id="rvc">${[['act','Активные'],['arc','Архив'],['bl','Чёрный список']].map(([k,n])=>`<button class="chip${rview===k?' on':''}" data-v="${k}">${n}</button>`).join('')}</div>
+   <input type="text" id="rqs" placeholder="Поиск по имени или статику" autocomplete="off" value="${esc(rq)}"></div><div id="rw"><p class="hint" style="margin:0">Загружаю…</p></div>`; }
+function rosterBind(){ const ran=document.getElementById('ran'), rae=document.getElementById('rae');
+  const add=async()=>{ rae.textContent=''; rae.style.color=''; const nm=ran.value.trim(); if(nm.length<3){ rae.textContent='Впиши имя и фамилию.'; ran.focus(); return; }
+    if(!db){ rae.textContent='Хранилище недоступно в этом окне.'; return; }
+    const k=nkey(nm); const a=activeFor(k); if(a){ rae.textContent='Уже в списке: '+a.name+' ('+RANKS[a.rank]+').'; return; }
+    const b=blFor(k); const btn=document.getElementById('rab');
+    if(b&&btn.dataset.c!=='1'){ rae.textContent='В чёрном списке до '+fmtD(b.arc.bl)+' (ст. 2.6). Нажми «Добавить» ещё раз, если всё равно принимаешь.'; btn.dataset.c='1'; return; }
+    btn.dataset.c=''; const id=await rAdd(nm,document.getElementById('ras').value,document.getElementById('rad').value||todayStr(),'manual');
+    if(id){ ran.value=''; document.getElementById('ras').value=''; rae.style.color='var(--ok)'; rae.textContent='Добавлен: '+nm; ropen=id; rview='act'; } else rae.textContent='Не удалось добавить.'; };
+  document.getElementById('rab').onclick=add; ran.addEventListener('keydown',e=>{ if(e.key==='Enter') add(); });
+  document.getElementById('rqs').addEventListener('input',e=>{ rq=e.target.value; drawRoster(true); });
+  document.querySelectorAll('#rvc .chip').forEach(c=>c.onclick=()=>{ rview=c.dataset.v; document.querySelectorAll('#rvc .chip').forEach(x=>x.classList.toggle('on',x===c)); drawRoster(true); });
+  const w=document.getElementById('rw'); w.addEventListener('focusout',()=>setTimeout(()=>{ if(rPending&&!w.contains(document.activeElement)){ rPending=false; drawRoster(); } },150)); }
+function rRow(r){ const u=r.status==='arc'?null:urg(r); const ps=penStat(r); const open=ropen===r.id;
+  const pen=(ps.r?`<span class="rpen r">выговоров: ${ps.r}</span>`:'')+(ps.w?`<span class="rpen w">пред.: ${ps.w}</span>`:'');
+  const arcTxt=r.status==='arc'&&r.arc?`<span class="tag">${esc(AR[r.arc.r]||'Архив')}${r.arc.r==='dept'&&r.arc.dept?': '+esc(r.arc.dept):''} · ${esc(fmtD(r.arc.at))}</span>${r.arc.bl&&Date.parse(r.arc.bl)>Date.now()?`<span class="rpen r">ЧС до ${esc(fmtD(r.arc.bl))}</span>`:''}`:'';
+  return `<li class="rrow ${u?u.lvl:'arc'}${open?' open':''}" data-id="${esc(r.id)}"><button class="rhead" data-open="${esc(r.id)}" aria-expanded="${open}">
+    <span class="rname">${esc(r.name)}${r.st?` <span class="rst">#${esc(r.st)}</span>`:''}</span>
+    <span class="rmeta">${r.status==='arc'?arcTxt:`<span class="tag rk${r.rank}">${esc(RANKS[r.rank]||'')}</span><span class="rday">${esc(u.txt)}</span>${pen}`}</span>
+    <span class="pchips">${examChips(r)}</span></button>${open?rDetail(r):''}</li>`; }
+function rDetail(r){ const ps=penStat(r); const arc=r.status==='arc'; const nt=nextTest(r); const c=RCODE[r.id];
+  const pens=(r.pen||[]).map(p=>{ const old=!p.off&&(Date.now()-Date.parse(p.at))>7*DAYMS&&!(r.pen||[]).some(q=>!q.off&&Date.parse(q.at)>Date.parse(p.at));
+    return `<li class="${p.off?'off':''}"><b class="${p.t==='r'?'tr':'tw'}">${p.t==='r'?'Выговор':'Предупреждение'}</b> · ${esc(fmtDT(p.at))} · ${esc(who(p.by))}${p.why?' — '+esc(p.why):''}${p.off?` <span class="tag">снято ${esc(fmtD(p.off.at))}</span>`:` ${old?'<span class="tag">можно аннулировать, ст. 6.5</span> ':''}<button class="del" data-pof="${esc(p.id)}">Снять</button>`}</li>`; }).join('');
+  const log=(r.log||[]).slice(0,12).map(l=>`<li>${esc(fmtDT(l.at))} · ${esc(who(l.by))} — ${esc(l.a)}</li>`).join('');
+  return `<div class="rdet">
+   ${!arc&&ps.r>=3?'<p class="ralert">3 выговора — основание для увольнения (ст. 2.3, 6.2).</p>':''}
+   ${!arc&&r.rank<3&&dayN(r.hired)>5?'<p class="ralert">Срок стажировки 5 дней вышел (ст. 3.24). По ст. 2.6 — увольнение и ЧС на 14 дней.</p>':''}
+   ${!arc&&r.rank>=3&&urg(r).h>=48?'<p class="ralert">В кадровом резерве больше 48 часов (ст. 5.20).</p>':''}
+   <div class="rgrid">
+    <label class="f">Имя и фамилия<input type="text" data-f="name" value="${esc(r.name)}"></label>
+    <label class="f">Статик ID<input type="text" data-f="st" value="${esc(r.st||'')}"></label>
+    <label class="f">Дата трудоустройства<input type="date" data-f="hired" value="${esc(r.hired||'')}"></label>
+    <div class="f">Принимал<div class="rval">${esc(who(r.by))}${r.src==='code'?' · при выдаче кода':''}</div></div>
+   </div>
+   ${arc?'':`<div class="ract">
+    ${r.rank<3?`<button class="go" data-up="1">Повысить до «${esc(RANKS[r.rank+1])}»</button>`:''}${r.rank>1?`<button data-down="1">Понизить</button>`:''}
+    <span class="rcode"><select data-ct>${Object.values(TESTS).filter(t=>t.ready).map(t=>`<option value="${t.key}"${t.key===nt?' selected':''}>${esc(t.name)}${passedTest(r,t.key)?' ✓':''}</option>`).join('')}</select>
+    <select data-cm><option value="15">15 мин</option><option value="30" selected>30 мин</option><option value="60">1 час</option></select><button data-code="1">Выдать код</button></span></div>
+   ${c?`<div class="acode"><span>${esc(c.code)}</span><button data-cc="${esc(c.code)}">Скопировать</button></div><p class="hint">${esc(TESTS[c.t].name)} · действует до ${esc(new Date(c.exp).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}))}</p>`:''}`}
+   <h4>Экзамены</h4><div class="pchips" style="margin-top:0">${examChips(r)||'<span class="hint" style="margin:0">Пока нет результатов.</span>'}</div>
+   <h4>Взыскания <span class="hint" style="margin:0">3 предупреждения = 1 выговор, 3 выговора = увольнение</span></h4>
+   ${pens?`<ul class="rpl">${pens}</ul>`:'<p class="hint" style="margin:0">Нет.</p>'}
+   ${arc?'':`<div class="ract"><input type="text" data-pw placeholder="За что (пункт устава)" style="flex:1;min-width:200px"><button data-pen="w">+ Предупреждение</button><button data-pen="r">+ Выговор</button></div>`}
+   <h4>Заметки</h4><textarea data-f="notes" placeholder="Видно всем проверяющим">${esc(r.notes||'')}</textarea>
+   <div class="nav" style="margin-top:6px"><span class="hint" data-ns style="margin:0"></span><button data-savenotes="1">Сохранить заметку</button></div>
+   ${log?`<details class="rlog"><summary>История</summary><ul>${log}</ul></details>`:''}
+   ${arc?`<div class="ract"><button class="go" data-restore="1">Вернуть в список</button><button class="del" data-kill="1">Удалить навсегда</button></div>`:
+   `<div class="ract rarc"><select data-ar>${Object.entries(AR).map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select>
+    <select data-ad>${DEPTS.map(d=>`<option>${esc(d)}</option>`).join('')}</select>
+    <input type="text" data-an placeholder="Комментарий" style="flex:1;min-width:160px"><button class="del" data-arc="1">Убрать в архив</button></div>
+    <p class="hint" data-ah style="margin:0"></p>`}
+  </div>`; }
+function drawRoster(force){ const w=document.getElementById('rw'); if(!w) return;
+  if(!force&&w.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select')){ rPending=true; return; }
+  const cnt=document.getElementById('pcnt'); const act=ROS.filter(r=>r.status!=='arc');
+  if(cnt){ const hot=act.filter(r=>urg(r).lvl!=='ok').length; cnt.textContent=act.length?(act.length+(hot?' · ⚠ '+hot:'')):''; }
+  if(!rLoaded){ return; }
+  const now=Date.now(); let list;
+  if(rview==='act') list=act.slice().sort((a,b)=>{ const ua=urg(a), ub=urg(b); const s={over:0,warn:1,ok:2}; return (s[ua.lvl]-s[ub.lvl])||((a.rank>=3)-(b.rank>=3))||((ub.n||ub.h||0)-(ua.n||ua.h||0)); });
+  else if(rview==='bl') list=ROS.filter(r=>r.status==='arc'&&r.arc&&r.arc.bl&&Date.parse(r.arc.bl)>now).sort((a,b)=>Date.parse(a.arc.bl)-Date.parse(b.arc.bl));
+  else list=ROS.filter(r=>r.status==='arc').sort((a,b)=>Date.parse((b.arc||{}).at||0)-Date.parse((a.arc||{}).at||0));
+  if(rq){ const q=nkey(rq); list=list.filter(r=>nkey(r.name).includes(q)||String(r.st||'').includes(rq.trim())); }
+  let html=list.length?'<ul class="rl">'+list.map(rRow).join('')+'</ul>':`<p class="hint" style="margin:0">${rq?'Никого не нашлось.':rview==='act'?'Пока никого. Добавь стажёра выше или выдай ему код — он появится сам.':rview==='bl'?'Чёрный список пуст.':'Архив пуст.'}</p>`;
+  if(rview==='act'&&!rq){ const known=new Set(); ROS.forEach(r=>recKeys(r).forEach(k=>known.add(k))); const extra=new Map();
+    lastRes.filter(x=>!x.preview).forEach(x=>{ const k=nkey(x.name); if(k&&!known.has(k)&&!extra.has(k)) extra.set(k,x.name); });
+    if(extra.size) html+=`<details class="rextra"><summary>Есть результаты, но нет в списке: ${extra.size}</summary><ul>${[...extra.values()].slice(0,40).map(n=>`<li><span>${esc(n)}</span><button class="del" data-addn="${esc(n)}">Добавить</button></li>`).join('')}</ul></details>`; }
+  w.innerHTML=html; rWire(w); }
+function rWire(w){
+  w.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{ ropen=ropen===b.dataset.open?null:b.dataset.open; drawRoster(true); });
+  w.querySelectorAll('[data-addn]').forEach(b=>b.onclick=async()=>{ b.disabled=true; const n=b.dataset.addn; const rs=lastRes.filter(x=>nkey(x.name)===nkey(n)).map(x=>Date.parse(x.savedAt||x.at)||Date.now()); const d=new Date(Math.min(...rs)); const id=await rAdd(n,'',d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),'manual'); if(id) ropen=id; });
+  const li=w.querySelector('.rrow.open'); if(!li) return; const id=li.dataset.id; const r=ROS.find(x=>x.id===id); if(!r) return; const q=s=>li.querySelector(s);
+  li.querySelectorAll('input[data-f]').forEach(inp=>inp.addEventListener('change',async()=>{ const f=inp.dataset.f, v=inp.value.trim(); if(v===String(r[f]||'')) return;
+    if(f==='name'){ if(v.length<3){ inp.value=r.name; return; } const ks=[...new Set([nkey(v)].concat(recKeys(r)))]; await rUpd(id,{name:v,keys:ks},'Имя: '+r.name+' → '+v); }
+    else if(f==='st') await rUpd(id,{st:v},'Статик ID: '+(v||'—'));
+    else if(f==='hired'&&v) await rUpd(id,{hired:v},'Дата трудоустройства: '+parseDay(v).toLocaleDateString('ru-RU')); }));
+  const up=q('[data-up]'); if(up) up.onclick=async()=>{ const n=r.rank+1; await rUpd(id,{rank:n,rankAt:{...(r.rankAt||{}),[n]:new Date().toISOString()}},'Повышен до «'+RANKS[n]+'»'); };
+  const dn=q('[data-down]'); if(dn) dn.onclick=async()=>{ if(dn.dataset.c!=='1'){ dn.dataset.c='1'; dn.textContent='Точно понизить?'; return; } const n=r.rank-1; await rUpd(id,{rank:n},'Понижен до «'+RANKS[n]+'»'); };
+  const cb=q('[data-code]'); if(cb) cb.onclick=async()=>{ cb.disabled=true; const t=q('[data-ct]').value, m=+q('[data-cm]').value; const a=await issueCode(t,m,r.name,id); RCODE[id]={code:a.code,exp:a.exp,t}; await rUpd(id,{},'Выдан код: '+TESTS[t].name+' на '+m+' мин'); drawRoster(true); };
+  const cc=q('[data-cc]'); if(cc) cc.onclick=async()=>{ try{ await navigator.clipboard.writeText(cc.dataset.cc); cc.textContent='Скопировано'; }catch(_){ cc.textContent='Выдели и скопируй'; } };
+  li.querySelectorAll('[data-pen]').forEach(b=>b.onclick=async()=>{ const t=b.dataset.pen, why=(q('[data-pw]').value||'').trim(); const now=new Date().toISOString();
+    const pen=(r.pen||[]).concat([{id:rid(),t,at:now,by:me||'',why}]); await rUpd(id,{pen},(t==='r'?'Выговор':'Предупреждение')+(why?': '+why:'')); });
+  li.querySelectorAll('[data-pof]').forEach(b=>b.onclick=async()=>{ if(b.dataset.c!=='1'){ b.dataset.c='1'; b.textContent='Точно снять?'; return; } const now=new Date().toISOString();
+    const p0=(r.pen||[]).find(p=>p.id===b.dataset.pof); const pen=(r.pen||[]).map(p=>p.id===b.dataset.pof?{...p,off:{at:now,by:me||''}}:p); await rUpd(id,{pen},'Снято: '+(p0&&p0.t==='r'?'выговор':'предупреждение')); });
+  const sn=q('[data-savenotes]'); if(sn) sn.onclick=async()=>{ const v=q('textarea[data-f=notes]').value; await rUpd(id,{notes:v},'Заметка обновлена'); const ns=q('[data-ns]'); if(ns) ns.textContent='Сохранено'; };
+  const ar=q('[data-ar]'), ad=q('[data-ad]'), ah=q('[data-ah]');
+  if(ar){ const sync=()=>{ ad.style.display=ar.value==='dept'?'':'none'; ah.textContent=ar.value==='fail'?'Человек попадёт в чёрный список на 14 дней (ст. 2.6).':ar.value==='quit'?'По ст. 2.4 его можно восстановить без отбора в течение 30 дней.':''; }; ar.onchange=sync;
+    if(r.rank>=3) ar.value='dept'; else if(dayN(r.hired)>5) ar.value='fail'; else if(penStat(r).r>=3) ar.value='rep3'; sync(); }
+  const ab=q('[data-arc]'); if(ab) ab.onclick=async()=>{ if(ab.dataset.c!=='1'){ ab.dataset.c='1'; ab.textContent='Точно в архив?'; return; } const now=new Date(); const why=ar.value;
+    const arc={r:why,at:now.toISOString(),by:me||'',note:(q('[data-an]').value||'').trim()}; if(why==='dept') arc.dept=ad.value; if(why==='fail') arc.bl=new Date(now.getTime()+14*DAYMS).toISOString();
+    ropen=null; await rUpd(id,{status:'arc',arc},'В архив: '+AR[why]+(arc.dept?' — '+arc.dept:'')+(arc.note?' ('+arc.note+')':'')); };
+  const rs=q('[data-restore]'); if(rs) rs.onclick=async()=>{ const k=recKeys(r)[0]; const a=activeFor(k); if(a){ alert('Уже есть в активном списке: '+a.name); return; } rview='act'; document.querySelectorAll('#rvc .chip').forEach(x=>x.classList.toggle('on',x.dataset.v==='act')); await rUpd(id,{status:'act',arc:null},'Возвращён в список'); };
+  const kb=q('[data-kill]'); if(kb) kb.onclick=async()=>{ if(kb.dataset.c!=='1'){ kb.dataset.c='1'; kb.textContent='Удалить без возврата?'; return; } ropen=null; try{ await db.collection('roster').doc(id).delete(); }catch(e){ kb.textContent='Ошибка'; } };
+}
+
 function exportRows(days){
   const since=days?Date.now()-days*864e5:0;
   return lastRes.filter(r=>(filt==='all'||(r.test||'P')===filt)&&(Date.parse(r.savedAt||r.at)||0)>=since)
@@ -753,7 +923,7 @@ function drawStats(){
       <div class="a"><b class="${pct>=50?'fail':''}">${pct}% ошибок</b> · ${s.bad} из ${s.n}${extra?' · '+extra:''}</div></li>`; }).join('')+'</ol>';
 }
 function drawRes(){
-  buildAtt(); drawStats(); drawPeople();
+  buildAtt(); drawStats(); drawRoster();
   const ps=document.getElementById('ps'), pl=document.getElementById('pl'); if(!ps||!pl) return;
   const list=lastRes.filter(r=>filt==='all'||(r.test||'P')===filt);
   const psc=document.getElementById('psc'); if(psc) psc.textContent=String(lastRes.length);
