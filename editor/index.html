@@ -134,6 +134,7 @@ async function unlock(code,silent){
   try{
     let d; try{ d=await device(); }catch(e){ throw new Error('Браузер не даёт сохранить ключ устройства. Открой редактор не в приватном режиме.'); }
     let adm; try{ adm=await getJSON('admin.json'); }catch(e){ throw new Error('Нет связи с сайтом, попробуй ещё раз.'); }
+    if(/^\s*MO2-/.test(code)) throw new Error('Это код для панели ОРП, а не для редактора. Вставь его на странице '+new URL('../orp/',location.href).href);
     let c; try{ c=await readCode(d.priv,ub64u(adm.pub),code); }catch(e){ throw new Error('Код не подходит для этого устройства. Он выдаётся под запрос конкретного браузера — отправь главе отдела запрос выше.'); }
     let rev=[]; try{ rev=await getJSON('revoked.json'); }catch(e){}
     if(rev.indexOf(await devId(d.pub))>=0) throw new Error('Доступ для этого устройства отозван. Обратись к главе отдела.');
