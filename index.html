@@ -1220,19 +1220,19 @@ function GHStore(token,key,me){
     if(s.f) a.sort((x,y)=>{ const p=x.d[s.f], q=y.d[s.f]; const r=p<q?-1:p>q?1:0; return s.dir==='desc'?-r:r; });
     if(s.n) a=a.slice(0,s.n); return {metadata:{fromCache:false},docs:a.map(x=>({id:x.id,data:()=>{ const o=clone(x.d); delete o._t; return o; }}))}; }
   function notify(){ if(!loaded) return; subs.forEach(s=>{ try{ s.cb(snapOf(s)); }catch(e){ console.error(e); } }); }
-  async function load(){ const r=await fetch(API+'?ref=main',{cache:'no-store',headers:H(etag?{'If-None-Match':etag}:{})});
+  async function load(){ const r=await fetch(API,{cache:'no-store',headers:H(etag?{'If-None-Match':etag}:{})});
     if(r.status===304){ return false; }
     if(r.status===404){ remote={v:1,cols:{},tomb:{}}; sha=null; etag=null; loaded=true; rebuild(); return true; }
     if(r.status===401||r.status===403) throw Object.assign(new Error('Хранилище не пускает: токен недействителен или у него нет прав'),{code:'permission-denied'});
     if(!r.ok) throw Object.assign(new Error('GitHub ответил '+r.status),{code:'unavailable'});
     etag=r.headers.get('ETag'); const j=await r.json(); sha=j.sha; let text;
     if(j.content) text=oDec.decode(oub64(j.content));
-    else { const rr=await fetch(API+'?ref=main',{cache:'no-store',headers:H({'Accept':'application/vnd.github.raw'})}); text=await rr.text(); }
+    else { const rr=await fetch(API,{cache:'no-store',headers:H({'Accept':'application/vnd.github.raw'})}); text=await rr.text(); }
     remote=await oOpen(key,text); remote.cols=remote.cols||{}; remote.tomb=remote.tomb||{}; loaded=true; rebuild(); return true; }
   async function flush(){ if(writing||!pending.length) return; writing=true;
     try{ for(let i=0;i<6;i++){ const n=pending.length, next=clone(remote); next.cols=next.cols||{}; next.tomb=next.tomb||{};
         pending.slice(0,n).forEach(op=>{ try{ applyOp(next,op); }catch(e){} }); next.at=new Date().toISOString();
-        const body=JSON.stringify({message:'Панель ОРП: '+(pending[0].c||'')+' · '+(me||''),content:ob64(oEnc.encode(await oSeal(key,next))),sha:sha||undefined,branch:'main'});
+        const body=JSON.stringify({message:'Панель ОРП: '+(pending[0].c||'')+' · '+(me||''),content:ob64(oEnc.encode(await oSeal(key,next))),sha:sha||undefined});
         const r=await fetch(API,{method:'PUT',headers:H({'Content-Type':'application/json'}),body});
         if(r.ok){ const j=await r.json(); sha=j.content&&j.content.sha; etag=null; remote=next; pending=pending.slice(n); lastErr=null; rebuild(); if(!pending.length) break; continue; }
         if(r.status===409||r.status===422){ etag=null; await load(); continue; }
