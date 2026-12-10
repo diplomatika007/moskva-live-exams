@@ -188,6 +188,9 @@ input[type=date]{font:16px "Golos Text",sans-serif;color:var(--ink);background:v
 .rextra{margin-top:12px}.rextra ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
 .rextra li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
 .rarc{border-top:1px dashed var(--line);padding-top:10px}
+.rstaff{margin:8px 0 4px}.rstaff summary{cursor:pointer;font-size:14px;font-weight:600}
+.rsl{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}.rsl li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}.rsl li>span:last-child{display:flex;gap:6px}
+.rnew{gap:6px;margin-top:6px}.rnew input{min-height:40px}.rgrid select{min-height:44px}
 .rimp{margin-bottom:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft)}.rimp summary{cursor:pointer;font-weight:600}
 </style>
 </head>
@@ -749,13 +752,19 @@ const RANKS=['','Стажёр','Рекламный агент','Редактор
 const DEPTS=['Отдел по работе с персоналом','Редакционный отдел','Программный отдел','Отдел внешних коммуникаций и событий'];
 const AR={dept:'Вступил в отдел',fail:'Не прошёл стажировку за 5 дней',quit:'Уволился по собственному желанию',rep3:'Уволен: 3 выговора',absent:'Уволен: отсутствие 7+ дней',other:'Другое'};
 const DAYMS=864e5;
-let rImpMsg='', rImpOpen=false, unsubR=null, ROS=[], rq='', rview='act', ropen=null, PN={}, rPending=false, RCODE={}, rLoaded=false;
+let STAFF=[], unsubM=null, rStaffOpen=false, rImpMsg='', rImpOpen=false, unsubR=null, ROS=[], rq='', rview='act', ropen=null, PN={}, rPending=false, RCODE={}, rLoaded=false;
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const parseDay=s=>{ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m?new Date(+m[1],+m[2]-1,+m[3]):new Date(); };
 const dayN=s=>{ const b=new Date(); b.setHours(0,0,0,0); return Math.round((b-parseDay(s))/DAYMS)+1; };
 const fmtD=iso=>{ try{ return new Date(iso).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'}); }catch(e){ return ''; } };
 const fmtDT=iso=>{ try{ return new Date(iso).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } };
-const who=id=>id?(PN[id]||'проверяющий'):'—';
+const staffOf=id=>STAFF.find(s=>s.uid&&s.uid===id);
+const who=id=>{ if(!id) return '—'; const s=staffOf(id); return s?s.name:(PN[id]||'проверяющий'); };
+const myName=()=>{ const s=staffOf(me); return s?s.name:''; };
+const accBy=r=>r.byName||(r.by?(staffOf(r.by)||{}).name||'':'')||(r.by?who(r.by):'');
+async function staffSave(list){ if(!db) return; try{ await db.collection('meta').doc('staff').set({list,updatedAt:new Date().toISOString()}); }catch(e){ alert('Не удалось сохранить состав ('+(e&&e.code||'ошибка')+')'); } }
+function staffOpts(cur){ const names=STAFF.map(s=>s.name); const all=cur&&!names.includes(cur)?names.concat([cur]):names;
+  return `<option value="">— не указано —</option>`+all.map(n=>`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}</option>`).join('')+`<option value="__new">+ Другой…</option>`; }
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const fmtSt=s=>{ const d=String(s||'').replace(/\D/g,''); return d.length===6?d.slice(0,3)+'-'+d.slice(3):String(s||'').trim(); };
 const recKeys=r=>(r.keys&&r.keys.length?r.keys:[nkey(r.name)]);
@@ -773,8 +782,8 @@ function urg(r){ if(r.rank>=3){ const t=r.rankAt&&r.rankAt[3]?Date.parse(r.rankA
 async function rUpd(id,patch,act){ if(!db) return; const r=ROS.find(x=>x.id===id); const now=new Date().toISOString();
   const data={...patch, updatedAt:now}; if(act){ data.log=[{at:now,by:me||'',a:act}].concat((r&&r.log)||[]).slice(0,60); }
   try{ await db.collection('roster').doc(id).update(data); }catch(e){ alert('Не удалось сохранить ('+(e&&e.code||'ошибка')+')'); } }
-async function rAdd(name,st,hired,src){ name=String(name||'').trim(); if(name.length<3||!db) return null; const id=rid(), now=new Date().toISOString();
-  const doc={name,keys:[nkey(name)],st:fmtSt(st),rank:1,hired:hired||todayStr(),by:me||'',notes:'',status:'act',arc:null,pen:[],rankAt:{1:now},src:src||'manual',createdAt:now,updatedAt:now,log:[{at:now,by:me||'',a:src==='code'?'Добавлен при выдаче кода':'Добавлен в список'}]};
+async function rAdd(name,st,hired,src,by0){ name=String(name||'').trim(); if(name.length<3||!db) return null; const id=rid(), now=new Date().toISOString();
+  const doc={name,keys:[nkey(name)],st:fmtSt(st),rank:1,hired:hired||todayStr(),by:me||'',byName:(typeof by0==='string'?by0:myName()),notes:'',status:'act',arc:null,pen:[],rankAt:{1:now},src:src||'manual',createdAt:now,updatedAt:now,log:[{at:now,by:me||'',a:src==='code'?'Добавлен при выдаче кода':'Добавлен в список'}]};
   try{ await db.collection('roster').doc(id).set(doc); return id; }catch(e){ return null; } }
 async function rosterAutoAdd(name){ const k=nkey(name); if(!k||k.length<3) return; if(activeFor(k)) return; await rAdd(name,'',todayStr(),'code'); }
 async function issueCode(t,mins,name,recId){ const a=makeAccess(t,mins);
@@ -784,11 +793,13 @@ function rProfiles(){ if(!U) return; const ids=new Set(); ROS.forEach(r=>{ if(r.
   const need=[...ids].filter(i=>!(i in PN)); if(!need.length) return; need.forEach(i=>PN[i]=PN[i]||''); U.profiles(need).then(ps=>{ need.forEach(i=>{ PN[i]=(ps&&ps[i]&&ps[i].name)||'проверяющий'; }); drawRoster(); }).catch(()=>{}); }
 function rosterSub(){ if(!db) return; if(unsubR) unsubR();
   const t1=setTimeout(()=>{ if(!rLoaded){ const w=document.getElementById('rw'); if(w) w.innerHTML='<p class="hint" style="margin:0">Не получается загрузить список — проверь соединение.</p>'; } },10000);
+  if(unsubM) unsubM(); unsubM=db.collection('meta').limit(20).onSnapshot(snap=>{ const d=snap.docs.find(x=>x.id==='staff'); STAFF=(d&&d.data().list)||[]; drawStaff(); drawRoster(); },()=>{});
   unsubR=db.collection('roster').orderBy('updatedAt','desc').limit(500).onSnapshot(snap=>{ clearTimeout(t1); rLoaded=true; ROS=snap.docs.map(x=>({id:x.id,...x.data()})); rProfiles(); drawRoster(); },
     e=>{ clearTimeout(t1); const w=document.getElementById('rw'); if(w) w.innerHTML='<p class="hint" style="margin:0">Список недоступен ('+esc(e.code||'')+').</p>'; }); }
 function rosterHead(){ return `<div class="radd">
    <input type="text" id="ran" placeholder="Имя Фамилия" autocomplete="off"><input type="text" id="ras" placeholder="Статик ID" autocomplete="off" style="max-width:140px">
-   <input type="date" id="rad" value="${todayStr()}" title="Дата трудоустройства"><button class="go" id="rab">Добавить</button></div><p class="err" id="rae"></p>
+   <input type="date" id="rad" value="${todayStr()}" title="Дата трудоустройства"><select id="rap" title="Кто принимал" style="width:auto;max-width:220px"></select><button class="go" id="rab">Добавить</button></div><p class="err" id="rae"></p>
+   <details class="rstaff" id="rsd"><summary>Состав отдела <span class="hint" style="margin:0">— для поля «Принимал»</span></summary><div id="rsw"></div></details>
    <div class="rbar"><div class="chips" id="rvc">${[['act','Активные'],['arc','Архив'],['bl','Чёрный список']].map(([k,n])=>`<button class="chip${rview===k?' on':''}" data-v="${k}">${n}</button>`).join('')}</div>
    <input type="text" id="rqs" placeholder="Поиск по имени или статику" autocomplete="off" value="${esc(rq)}"></div><div id="rw"><p class="hint" style="margin:0">Загружаю…</p></div>`; }
 function rosterBind(){ const ran=document.getElementById('ran'), rae=document.getElementById('rae');
@@ -797,12 +808,24 @@ function rosterBind(){ const ran=document.getElementById('ran'), rae=document.ge
     const k=nkey(nm); const a=activeFor(k); if(a){ rae.textContent='Уже в списке: '+a.name+' ('+RANKS[a.rank]+').'; return; }
     const b=blFor(k); const btn=document.getElementById('rab');
     if(b&&btn.dataset.c!=='1'){ rae.textContent='В чёрном списке до '+fmtD(b.arc.bl)+' (ст. 2.6). Нажми «Добавить» ещё раз, если всё равно принимаешь.'; btn.dataset.c='1'; return; }
-    btn.dataset.c=''; const id=await rAdd(nm,document.getElementById('ras').value,document.getElementById('rad').value||todayStr(),'manual');
+    btn.dataset.c=''; const rap=document.getElementById('rap'); const id=await rAdd(nm,document.getElementById('ras').value,document.getElementById('rad').value||todayStr(),'manual',rap.value==='__new'?'':rap.value);
     if(id){ ran.value=''; document.getElementById('ras').value=''; rae.style.color='var(--ok)'; rae.textContent='Добавлен: '+nm; ropen=id; rview='act'; } else rae.textContent='Не удалось добавить.'; };
   document.getElementById('rab').onclick=add; ran.addEventListener('keydown',e=>{ if(e.key==='Enter') add(); });
   document.getElementById('rqs').addEventListener('input',e=>{ rq=e.target.value; drawRoster(true); });
   document.querySelectorAll('#rvc .chip').forEach(c=>c.onclick=()=>{ rview=c.dataset.v; document.querySelectorAll('#rvc .chip').forEach(x=>x.classList.toggle('on',x===c)); drawRoster(true); });
+  const rsd=document.getElementById('rsd'); rsd.addEventListener('toggle',()=>{ rStaffOpen=rsd.open; }); if(rStaffOpen) rsd.open=true;
+  document.getElementById('rap').onchange=e=>{ if(e.target.value==='__new'){ rsd.open=true; rStaffOpen=true; const i=document.getElementById('rsn'); if(i) i.focus(); e.target.value=''; } };
+  drawStaff();
   const w=document.getElementById('rw'); w.addEventListener('focusout',()=>setTimeout(()=>{ if(rPending&&!w.contains(document.activeElement)){ rPending=false; drawRoster(); } },150)); }
+function drawStaff(){ const rap=document.getElementById('rap'); if(rap&&document.activeElement!==rap){ const cur=rap.value&&rap.value!=='__new'?rap.value:myName(); rap.innerHTML=staffOpts(cur); }
+  const w=document.getElementById('rsw'); if(!w||w.contains(document.activeElement)&&document.activeElement.tagName==='INPUT') return;
+  w.innerHTML=`<ul class="rsl">${STAFF.map((s,i)=>`<li><span>${esc(s.name)}${s.uid&&s.uid===me?' <span class="tag">это вы</span>':s.uid?' <span class="tag">привязан к аккаунту</span>':''}</span><span>${s.uid===me?'':`<button class="del" data-me="${i}">Это я</button>`}<button class="del" data-rm="${i}">Убрать</button></span></li>`).join('')||'<li class="hint" style="margin:0">Пока пусто — добавь сотрудников отдела.</li>'}</ul>
+   <div class="ract" style="margin-top:8px"><input type="text" id="rsn" placeholder="Имя Фамилия сотрудника" autocomplete="off" style="flex:1;min-width:180px"><button id="rsa">Добавить в состав</button></div>
+   <p class="hint" style="margin:6px 0 0">«Это я» — привяжи своё имя к своему аккаунту: оно будет подставляться в «Принимал» и в историю вместо имени аккаунта.</p>`;
+  const add=async()=>{ const i=document.getElementById('rsn'); const n=i.value.trim().replace(/\s+/g,' '); if(n.length<3) return; if(STAFF.some(s=>nkey(s.name)===nkey(n))){ i.value=''; return; } i.value=''; await staffSave(STAFF.concat([{name:n}])); };
+  document.getElementById('rsa').onclick=add; document.getElementById('rsn').addEventListener('keydown',e=>{ if(e.key==='Enter') add(); });
+  w.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{ if(b.dataset.c!=='1'){ b.dataset.c='1'; b.textContent='Точно?'; return; } await staffSave(STAFF.filter((_,i)=>i!==+b.dataset.rm)); });
+  w.querySelectorAll('[data-me]').forEach(b=>b.onclick=async()=>{ const k=+b.dataset.me; await staffSave(STAFF.map((s,i)=>i===k?{...s,uid:me||''}:(s.uid===me?{name:s.name}:s))); }); }
 function rRow(r){ const u=r.status==='arc'?null:urg(r); const ps=penStat(r); const open=ropen===r.id;
   const pen=(ps.r?`<span class="rpen r">выговоров: ${ps.r}</span>`:'')+(ps.w?`<span class="rpen w">пред.: ${ps.w}</span>`:'');
   const arcTxt=r.status==='arc'&&r.arc?`<span class="tag">${esc(AR[r.arc.r]||'Архив')}${r.arc.r==='dept'&&r.arc.dept?': '+esc(r.arc.dept):''} · ${esc(fmtD(r.arc.at))}</span>${r.arc.bl&&Date.parse(r.arc.bl)>Date.now()?`<span class="rpen r">ЧС до ${esc(fmtD(r.arc.bl))}</span>`:''}`:'';
@@ -822,8 +845,7 @@ function rDetail(r){ const ps=penStat(r); const arc=r.status==='arc'; const nt=n
     <label class="f">Имя и фамилия<input type="text" data-f="name" value="${esc(r.name)}"></label>
     <label class="f">Статик ID<input type="text" data-f="st" value="${esc(fmtSt(r.st))}"></label>
     <label class="f">Дата трудоустройства<input type="date" data-f="hired" value="${esc(r.hired||'')}"></label>
-    <label class="f">Принимал${r.src==='code'?' <span style="font-weight:400">· добавлен при выдаче кода</span>':''}<input type="text" data-f="byName" list="rexam" placeholder="Кто принимал" value="${esc(r.byName||(r.by?who(r.by):''))}"></label>
-    <datalist id="rexam">${[...new Set(ROS.map(x=>x.byName).filter(Boolean).concat(Object.values(PN).filter(n=>n&&n!=='проверяющий')))].sort().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <label class="f">Принимал${r.src==='code'?' <span style="font-weight:400">· добавлен при выдаче кода</span>':''}<select data-by>${staffOpts(accBy(r))}</select><span class="rnew" style="display:none"><input type="text" data-bynew placeholder="Имя Фамилия"><button data-bysave="1">OK</button></span></label>
    </div>
    ${arc?'':`<div class="ract">
     ${r.rank<3?`<button class="go" data-up="1">Повысить до «${esc(RANKS[r.rank+1])}»</button>`:''}${r.rank>1?`<button data-down="1">Понизить</button>`:''}
@@ -887,8 +909,10 @@ function rWire(w){
   li.querySelectorAll('input[data-f]').forEach(inp=>inp.addEventListener('change',async()=>{ const f=inp.dataset.f, v=f==='st'?fmtSt(inp.value):inp.value.trim(); if(f==='st') inp.value=v; if(v===String(r[f]||'')) return;
     if(f==='name'){ if(v.length<3){ inp.value=r.name; return; } const ks=[...new Set([nkey(v)].concat(recKeys(r)))]; await rUpd(id,{name:v,keys:ks},'Имя: '+r.name+' → '+v); }
     else if(f==='st') await rUpd(id,{st:v},'Статик ID: '+(v||'—'));
-    else if(f==='byName'){ if(v===String(r.byName||(r.by?who(r.by):''))) return; await rUpd(id,{byName:v},'Принимал: '+(v||'—')); }
     else if(f==='hired'&&v) await rUpd(id,{hired:v},'Дата трудоустройства: '+parseDay(v).toLocaleDateString('ru-RU')); }));
+  const bs=q('select[data-by]'), bn=q('.rnew');
+  if(bs) bs.onchange=async()=>{ if(bs.value==='__new'){ bn.style.display='flex'; bn.querySelector('input').focus(); return; } bn.style.display='none'; if(bs.value===accBy(r)) return; await rUpd(id,{byName:bs.value},'Принимал: '+(bs.value||'—')); };
+  const bsv=q('[data-bysave]'); if(bsv) bsv.onclick=async()=>{ const n=bn.querySelector('input').value.trim().replace(/\s+/g,' '); if(n.length<3) return; if(!STAFF.some(s=>nkey(s.name)===nkey(n))) await staffSave(STAFF.concat([{name:n}])); await rUpd(id,{byName:n},'Принимал: '+n); };
   const up=q('[data-up]'); if(up) up.onclick=async()=>{ const n=r.rank+1; await rUpd(id,{rank:n,rankAt:{...(r.rankAt||{}),[n]:new Date().toISOString()}},'Повышен до «'+RANKS[n]+'»'); };
   const dn=q('[data-down]'); if(dn) dn.onclick=async()=>{ if(dn.dataset.c!=='1'){ dn.dataset.c='1'; dn.textContent='Точно понизить?'; return; } const n=r.rank-1; await rUpd(id,{rank:n},'Понижен до «'+RANKS[n]+'»'); };
   const cb=q('[data-code]'); if(cb) cb.onclick=async()=>{ cb.disabled=true; const t=q('[data-ct]').value, m=+q('[data-cm]').value; const a=await issueCode(t,m,r.name,id); RCODE[id]={code:a.code,exp:a.exp,t}; await rUpd(id,{},'Выдан код: '+TESTS[t].name+' на '+m+' мин'); drawRoster(true); };
