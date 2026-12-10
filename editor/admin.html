@@ -77,6 +77,7 @@ input[type=text],input[type=password]{width:100%;font:16px/1.5 "Golos Text",sans
 .ghbox{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;margin:8px 0 6px}
 .lh{font:600 15px Unbounded,sans-serif;margin:16px 0 0}.lh span{color:var(--mut);font-weight:400}
 button.stop{border-color:color-mix(in srgb,var(--red) 60%,var(--line));color:var(--red)}
+.scope{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.scope .on{background:var(--red);border-color:var(--red);color:#fff}
 </style>
 </head>
 <body>
@@ -96,13 +97,21 @@ button.stop{border-color:color-mix(in srgb,var(--red) 60%,var(--line));color:var
   </section>
 
   <section class="card" id="panel" hidden>
+    <div class="scope" role="tablist"><button class="sm on" data-sc="ed" id="sced">Редактор объявлений</button><button class="sm" data-sc="orp" id="scorp">Панель ОРП</button></div>
+    <p class="hint" id="schint" style="margin-bottom:14px">Коды для редактора объявлений.</p>
+    <div class="ghbox" id="orpstore" hidden>
+      <p class="hint" style="margin:0 0 8px" id="osstate">Хранилище панели ОРП: проверяю…</p>
+      <div id="osform"><input type="password" id="ost" placeholder="github_pat_… (токен к репозиторию orp-data)" autocomplete="off">
+      <div class="nav" style="margin-top:8px"><div class="l"><button class="sm" id="ossave">Сохранить токен хранилища</button><a class="btnlink" target="_blank" rel="noopener" href="https://github.com/new?name=orp-data&amp;visibility=private&amp;description=%D0%94%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5+%D0%BF%D0%B0%D0%BD%D0%B5%D0%BB%D0%B8+%D0%9E%D0%A0%D0%9F">1. Создать репозиторий orp-data</a><a class="btnlink" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=ORP+panel+storage&amp;description=%D0%A5%D1%80%D0%B0%D0%BD%D0%B8%D0%BB%D0%B8%D1%89%D0%B5+%D0%BF%D0%B0%D0%BD%D0%B5%D0%BB%D0%B8+%D0%9E%D0%A0%D0%9F&amp;target_name=diplomatika007&amp;expires_in=366&amp;contents=write">2. Создать токен</a></div></div>
+      <p class="hint" style="margin:8px 0 0">Токен: <b>Only select repositories → orp-data</b>, право <b>Contents: Read and write</b> (уже отмечено). Токен шифруется кодами сотрудников и сохраняется на сайте — в чат его не присылай.</p></div>
+    </div>
     <h2>Выдать код</h2>
     <label class="f" for="nm">Имя и фамилия сотрудника</label>
     <input type="text" id="nm" maxlength="24" placeholder="Иван Иванов" autocomplete="off">
     <p class="hint">Имя зашивается в код: сотрудник увидит его после входа, а ты — в списке ниже.</p>
     <label class="f" for="rq" style="margin-top:12px">Запрос сотрудника</label>
     <textarea id="rq" style="width:100%;min-height:70px;font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px" placeholder="MLR-…" spellcheck="false"></textarea>
-    <p class="hint">Сотрудник открывает редактор и копирует свой запрос. Код откроет редактор только на том устройстве и в том браузере, откуда пришёл запрос — другу он не подойдёт.</p>
+    <p class="hint" id="rqhint">Сотрудник открывает редактор и копирует свой запрос. Код откроет редактор только на том устройстве и в том браузере, откуда пришёл запрос — другу он не подойдёт.</p>
     <p class="err" id="gerr2"></p>
     <div class="nav"><div class="l"><button class="go" id="gen">Выдать код</button></div><button class="sm" id="lockbtn">Закрыть панель</button></div>
     <div id="newc" hidden>
@@ -133,11 +142,13 @@ button.stop{border-color:color-mix(in srgb,var(--red) 60%,var(--line));color:var
 (()=>{
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const REG='ml-editor-issued', AK='ml-editor-admin', GT='ml-editor-gh';
-const REPO='diplomatika007/moskva-live-exams', API='https://api.github.com/repos/'+REPO+'/contents/editor/';
-let K=null, HP=null, RK=null, REV=[], LIST=[], TOKEN=null;
-const reg=()=>{ try{ return JSON.parse(localStorage.getItem(REG)||'[]'); }catch(e){ return []; } };
-const saveReg=a=>{ try{ localStorage.setItem(REG,JSON.stringify(a)); }catch(e){} };
+const AK='ml-editor-admin', GT='ml-editor-gh';
+const REPO='diplomatika007/moskva-live-exams', API='https://api.github.com/repos/'+REPO+'/contents/';
+const SCOPES={ed:{dir:'editor/',reg:'ml-editor-issued',pre:'ML2-',what:'редактору объявлений',link:'./',tag:'редактора'},orp:{dir:'orp/',reg:'ml-orp-issued',pre:'MO2-',what:'панели ОРП',link:'../orp/',tag:'панели ОРП'}};
+let SC=SCOPES.ed, K=null, HP=null, OK_=null, OHP=null, RK=null, REV=[], LIST=[], TOKEN=null;
+const REG=()=>SC.reg;
+const reg=()=>{ try{ return JSON.parse(localStorage.getItem(REG())||'[]'); }catch(e){ return []; } };
+const saveReg=a=>{ try{ localStorage.setItem(REG(),JSON.stringify(a)); }catch(e){} };
 const msg=(t,bad)=>{ $('msg').textContent=t; $('msg').style.color=bad?'var(--red)':''; };
 async function copy(t,btn){ try{ await navigator.clipboard.writeText(t); }catch(e){ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(_){} ta.remove(); }
   if(btn){ const o=btn.textContent; btn.textContent='Скопировано'; setTimeout(()=>btn.textContent=o,1200); } }
@@ -152,21 +163,21 @@ async function encReg(list){ const {iv,ct}=await seal(RK,enc.encode(JSON.stringi
 async function decReg(text){ const j=JSON.parse(text); return JSON.parse(dec.decode(await open_(RK,ub64u(j.ct),ub64u(j.iv)))); }
 function merge(a,b){ const m=new Map(); a.concat(b).forEach(x=>{ if(x&&x.id){ const o=m.get(x.id); m.set(x.id,o?Object.assign({},o,x,{name:x.name||o.name}):x); } }); return [...m.values()].sort((x,y)=>String(x.at).localeCompare(String(y.at))); }
 async function sync(){ // подтягивает общий список и отзывы с GitHub
-  try{ REV=await (await fetch('revoked.json?t='+Date.now(),{cache:'no-store'})).json(); }catch(e){}
+  try{ REV=await (await fetch('../'+SC.dir+'revoked.json?t='+Date.now(),{cache:'no-store'})).json(); }catch(e){}
   LIST=reg();
-  if(TOKEN){ try{ const r=await ghGet('revoked.json'); if(r.text) REV=JSON.parse(r.text);
-      const g=await ghGet('issued.enc.json'); if(g.text){ LIST=merge(await decReg(g.text),LIST); } saveReg(LIST);
+  if(TOKEN){ try{ const r=await ghGet(SC.dir+'revoked.json'); if(r.text) REV=JSON.parse(r.text);
+      const g=await ghGet(SC.dir+'issued.enc.json'); if(g.text){ LIST=merge(await decReg(g.text),LIST); } saveReg(LIST);
       if(!g.text && LIST.length) await pushReg('Список кодов редактора');
     }catch(e){ msg(e.message,true); } }
   draw(); }
-async function pushReg(m){ for(let i=0;i<3;i++){ try{ const g=await ghGet('issued.enc.json'); let cur=LIST; if(g.text) cur=merge(await decReg(g.text),LIST); LIST=cur; saveReg(LIST); await ghPut('issued.enc.json',await encReg(LIST),g.sha,m); return; }catch(e){ if(e.message!=='conflict') throw e; } } throw new Error('Не удалось сохранить список, попробуй ещё раз.'); }
-async function setRevoked(id,on){ for(let i=0;i<3;i++){ try{ const g=await ghGet('revoked.json'); let a=g.text?JSON.parse(g.text):[]; a=a.filter(x=>x!==id); if(on) a.push(id);
-      await ghPut('revoked.json',JSON.stringify(a)+'\n',g.sha,(on?'Завершён':'Восстановлен')+' доступ к редактору: '+id); REV=a; return; }catch(e){ if(e.message!=='conflict') throw e; } } throw new Error('Не удалось сохранить, попробуй ещё раз.'); }
+async function pushReg(m){ for(let i=0;i<3;i++){ try{ const g=await ghGet(SC.dir+'issued.enc.json'); let cur=LIST; if(g.text) cur=merge(await decReg(g.text),LIST); LIST=cur; saveReg(LIST); await ghPut(SC.dir+'issued.enc.json',await encReg(LIST),g.sha,m); return; }catch(e){ if(e.message!=='conflict') throw e; } } throw new Error('Не удалось сохранить список, попробуй ещё раз.'); }
+async function setRevoked(id,on){ for(let i=0;i<3;i++){ try{ const g=await ghGet(SC.dir+'revoked.json'); let a=g.text?JSON.parse(g.text):[]; a=a.filter(x=>x!==id); if(on) a.push(id);
+      await ghPut(SC.dir+'revoked.json',JSON.stringify(a)+'\n',g.sha,(on?'Завершён':'Восстановлен')+' доступ ('+SC.tag+'): '+id); REV=a; return; }catch(e){ if(e.message!=='conflict') throw e; } } throw new Error('Не удалось сохранить, попробуй ещё раз.'); }
 function ghUI(){ $('ghform').hidden=!!TOKEN; $('ghon').hidden=!TOKEN; $('ghstate').textContent=TOKEN?'GitHub подключён: список общий для всех твоих устройств, коды завершаются кнопкой. Изменения начинают действовать примерно через 1–2 минуты.':'Чтобы завершать коды прямо отсюда и видеть список с любого устройства, подключи GitHub-токен (один раз).'; }
 async function loadToken(){ try{ const s=localStorage.getItem(GT); if(!s) return; const j=JSON.parse(s); TOKEN=dec.decode(await open_(RK,ub64u(j.ct),ub64u(j.iv))); }catch(e){ TOKEN=null; } }
 $('ghhelp').onclick=()=>{ $('ghhow').hidden=!$('ghhow').hidden; };
 $('ghsave').onclick=async()=>{ const v=$('ght').value.trim(); if(!v){ $('ght').focus(); return; } TOKEN=v; msg('Проверяю токен…');
-  try{ await ghGet('revoked.json'); const {iv,ct}=await seal(RK,enc.encode(v)); localStorage.setItem(GT,JSON.stringify({iv:b64u(iv),ct:b64u(ct)})); $('ght').value=''; ghUI(); msg('GitHub подключён.'); await sync(); }
+  try{ await ghGet(SC.dir+'revoked.json'); const {iv,ct}=await seal(RK,enc.encode(v)); localStorage.setItem(GT,JSON.stringify({iv:b64u(iv),ct:b64u(ct)})); $('ght').value=''; ghUI(); msg('GitHub подключён.'); await sync(); }
   catch(e){ TOKEN=null; ghUI(); msg(e.message||'Токен не подошёл.',true); } };
 $('ghoff').onclick=()=>{ TOKEN=null; try{ localStorage.removeItem(GT); }catch(e){} ghUI(); msg('Токен отключён на этом устройстве.'); };
 $('ghsync').onclick=async()=>{ msg('Обновляю…'); await sync(); msg('Список обновлён.'); };
@@ -176,6 +187,7 @@ async function openPanel(key,remember){
   try{ const a=await (await fetch('admin.json?t='+Date.now(),{cache:'no-store'})).json(); const kk=key.replace(/[-\s]/g,'').toUpperCase();
     let pay; try{ pay=await open_(await kdf(kk,'mlive-admin-v1',300000),ub64u(a.ct),ub64u(a.iv)); }catch(e){ throw new Error('Неверный ключ администратора.'); }
     K=pay.slice(0,16); HP=await crypto.subtle.importKey('pkcs8',pay.slice(16),EC,false,['deriveBits']); RK=await kdf(kk,'mlive-registry-v1',100000);
+    try{ const o=await (await fetch('../orp/admin.json?t='+Date.now(),{cache:'no-store'})).json(); const op=await open_(await kdf(kk,'mlive-orp-admin-v1',300000),ub64u(o.ct),ub64u(o.iv)); OK_=op.slice(0,16); OHP=await crypto.subtle.importKey('pkcs8',op.slice(16),EC,false,['deriveBits']); }catch(e){ OK_=null; OHP=null; $('scorp').disabled=true; }
     if(remember){ try{ localStorage.setItem(AK,key); }catch(e){} }
     $('lock').hidden=true; $('panel').hidden=false; await loadToken(); ghUI(); await sync(); $('nm').focus();
   }catch(e){ $('aerr').textContent=e.message||'Ошибка.'; try{ localStorage.removeItem(AK); }catch(_){} }
@@ -194,20 +206,38 @@ function draw(){ const L=LIST.slice().reverse(); const act=L.filter(r=>REV.index
     b.disabled=true; b.textContent='Сохраняю…';
     try{ await setRevoked(b.dataset.id,stop); msg((stop?'Доступ завершён: ':'Доступ возвращён: ')+(it?it.name:b.dataset.id)+'. Сработает примерно через 1–2 минуты.'); }catch(e){ msg(e.message,true); }
     draw(); }); }
+async function storeState(){ if(SC!==SCOPES.orp){ $('orpstore').hidden=true; return; } $('orpstore').hidden=false;
+  let has=false; try{ const r=await fetch('../orp/token.enc.json?t='+Date.now(),{cache:'no-store'}); has=r.ok; }catch(e){}
+  $('osstate').textContent=has?'Хранилище подключено. Чтобы заменить токен (например, по истечении срока), вставь новый ниже.':'Хранилище не подключено: создай закрытый репозиторий orp-data и токен к нему, затем вставь токен сюда.'; }
+function setScope(k){ SC=SCOPES[k]; document.querySelectorAll('.scope button').forEach(b=>b.classList.toggle('on',b.dataset.sc===k));
+  $('schint').textContent=k==='orp'?'Коды для панели отдела по работе с персоналом. Сотрудник открывает '+new URL('../orp/',location.href).href+' и присылает запрос.':'Коды для редактора объявлений.';
+  $('rqhint').textContent=k==='orp'?'Сотрудник открывает панель ОРП и копирует свой запрос. Код откроет панель только на том устройстве и в том браузере, откуда пришёл запрос.':'Сотрудник открывает редактор и копирует свой запрос. Код откроет редактор только на том устройстве и в том браузере, откуда пришёл запрос — другу он не подойдёт.';
+  $('rq').placeholder='MLR-…'; $('newc').hidden=true; LIST=reg(); REV=[]; draw(); storeState(); sync(); }
+document.querySelectorAll('.scope button').forEach(b=>b.onclick=()=>{ if(!b.disabled) setScope(b.dataset.sc); });
+$('ossave').onclick=async()=>{ const v=$('ost').value.trim(); if(!v){ $('ost').focus(); return; } if(!OK_){ msg('Нет ключа панели ОРП.',true); return; }
+  if(!TOKEN){ msg('Сначала подключи GitHub-токен сайта (блок «Коды сотрудников» ниже) — через него сохраняется токен хранилища.',true); return; }
+  msg('Проверяю токен хранилища…');
+  try{ const r=await fetch('https://api.github.com/repos/diplomatika007/orp-data',{cache:'no-store',headers:{'Authorization':'Bearer '+v,'Accept':'application/vnd.github+json'}});
+    if(r.status===404) throw new Error('Токен не видит репозиторий orp-data: создай его и выбери в настройках токена.'); if(!r.ok) throw new Error('Токен не подошёл (GitHub ответил '+r.status+').');
+    const j=await r.json(); if(j.permissions&&!j.permissions.push) throw new Error('У токена нет права записи: Contents — Read and write.');
+    const {iv,ct}=await seal(await aesKey(OK_),enc.encode(v)); const body=JSON.stringify({v:1,iv:b64u(iv),ct:b64u(ct)});
+    for(let i=0;i<3;i++){ try{ const g=await ghGet('orp/token.enc.json'); await ghPut('orp/token.enc.json',body+'\n',g.sha,'Панель ОРП: токен хранилища'); break; }catch(e){ if(e.message!=='conflict'||i===2) throw e; } }
+    $('ost').value=''; msg('Токен хранилища сохранён. Сотрудники смогут войти примерно через минуту.'); storeState();
+  }catch(e){ msg(e.message,true); } };
 $('aok').onclick=()=>{ const v=$('ak').value.trim(); if(!v){ $('aerr').textContent='Введи ключ.'; return; } openPanel(v,$('rem').checked); };
 $('ak').addEventListener('keydown',e=>{ if(e.key==='Enter') $('aok').click(); });
 $('lockbtn').onclick=()=>{ K=null; try{ localStorage.removeItem(AK); }catch(e){} location.reload(); };
 $('gen').onclick=async()=>{ const n=$('nm').value.trim(); if(!n){ $('nm').focus(); return; }
   const rq=$('rq').value.trim(); $('gerr2').textContent=''; if(!rq){ $('gerr2').textContent='Вставь запрос сотрудника (начинается с MLR-).'; $('rq').focus(); return; }
-  let c; try{ c=await makeCode(HP,rq,K,n); }catch(e){ $('gerr2').textContent='Запрос не подходит — попроси сотрудника скопировать его целиком.'; return; }
+  let c; try{ c=await makeCode(SC===SCOPES.orp?OHP:HP,rq,SC===SCOPES.orp?OK_:K,n); if(SC.pre!=='ML2-') c.code=SC.pre+c.code.slice(4); }catch(e){ $('gerr2').textContent='Запрос не подходит — попроси сотрудника скопировать его целиком.'; return; }
   LIST=merge(LIST,[{name:n,id:c.id,at:new Date().toISOString()}]); saveReg(LIST);
   if(REV.indexOf(c.id)>=0 && TOKEN){ try{ await setRevoked(c.id,false); }catch(e){} }
-  const link=location.href.replace(/admin\.html.*$/,'');
+  const link=new URL(SC.link,location.href).href;
   $('cbox').textContent=c.code; $('newc').hidden=false;
   $('cpc').onclick=()=>copy(c.code,$('cpc'));
-  $('cpm').onclick=()=>copy('Твой код для редактора объявлений: '+c.code+'\nСсылка: '+link+'\nКод работает только в том браузере, откуда ты прислал запрос.',$('cpm'));
+  $('cpm').onclick=()=>copy('Твой код для '+(SC===SCOPES.orp?'панели отдела по работе с персоналом':'редактора объявлений')+': '+c.code+'\nСсылка: '+link+'\nКод работает только в том браузере, откуда ты прислал запрос.',$('cpm'));
   $('nm').value=''; $('rq').value=''; draw();
-  if(TOKEN){ try{ await pushReg('Выдан код редактора: '+n); msg('Код выдан и сохранён в общем списке.'); }catch(e){ msg('Код выдан, но список на GitHub не сохранился: '+e.message,true); } } };
+  if(TOKEN){ try{ await pushReg('Выдан код ('+SC.tag+'): '+n); msg('Код выдан и сохранён в общем списке.'); }catch(e){ msg('Код выдан, но список на GitHub не сохранился: '+e.message,true); } } };
 $('exp').onclick=()=>copy(JSON.stringify(LIST),$('exp'));
 $('imp').onclick=async()=>{ const s=prompt('Вставь резервную копию списка:'); if(!s) return; try{ const a=JSON.parse(s); if(!Array.isArray(a)) throw 0; LIST=merge(LIST,a); saveReg(LIST); draw(); if(TOKEN) await pushReg('Восстановлен список кодов'); msg('Список восстановлен.'); }catch(e){ msg('Не похоже на резервную копию.',true); } };
 try{ const k=localStorage.getItem(AK); if(k){ $('ak').value=k; $('rem').checked=true; openPanel(k,true); } }catch(e){}
