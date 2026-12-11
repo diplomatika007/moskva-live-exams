@@ -101,6 +101,18 @@ select{width:100%;font:16px "Golos Text",sans-serif;color:var(--ink);background:
 .pchip{font-size:13px;border-radius:99px;padding:4px 10px;border:1px solid var(--line)}
 .pchip.ok{border-color:color-mix(in srgb,var(--ok) 55%,transparent);color:var(--ok)}.pchip.bad{border-color:color-mix(in srgb,var(--red) 55%,transparent);color:var(--red)}
 .pchip b{color:var(--ink);font-weight:600}
+.lecs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+.lcard{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--soft);min-height:0}
+.lcard .tname{font-weight:700}.lcard .tdesc{color:var(--mut);font-size:14px;line-height:1.4;flex:1}
+.lacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.lacts a,.lacts button{min-height:38px;padding:0 14px;font-size:14px;display:inline-flex;align-items:center;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);text-decoration:none;cursor:pointer}
+.lacts .go{background:var(--red);border-color:var(--red);color:#fff}
+.lmod{position:fixed;inset:0;z-index:50;background:rgba(10,10,14,.82);display:flex;align-items:center;justify-content:center;padding:18px}
+.lmod .lbox{width:min(1200px,100%);background:#16161b;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.lmod .lhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);color:#f3f3f5}
+.lmod .lhead b{font-size:16px}.lmod .lhead .lacts a,.lmod .lhead .lacts button{color:#f3f3f5}.lmod .lframe{position:relative;width:100%;aspect-ratio:16/9;background:#000}
+.lmod iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.lhint{font-size:14px;color:var(--mut);margin:8px 0 0}.lhint button{min-height:0;padding:0;border:0;background:none;color:var(--red);text-decoration:underline;cursor:pointer;font-size:14px}
+@media(max-width:760px){.lecs{grid-template-columns:1fr}.lmod{padding:0}.lmod .lbox{border-radius:0;height:100%;justify-content:center}}
 .trcard{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;margin-top:12px;text-align:left;padding:16px 18px;min-height:0;border-radius:14px;border:1px dashed color-mix(in srgb,var(--red) 55%,var(--line));background:var(--soft);cursor:pointer}
 .trcard:hover{border-style:solid;border-color:var(--red)}
 .trcard .tname{display:block;font:600 16px/1.2 Unbounded,sans-serif;margin-bottom:4px}.trcard .tdesc{display:block;font-size:14px;color:var(--mut);font-weight:400}
@@ -200,6 +212,7 @@ input[type=date]{font:16px "Golos Text",sans-serif;color:var(--ink);background:v
 .otab{flex:none}
 @media (max-width:700px){
  .otabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-bottom:none;overflow:visible;margin-top:14px}
+ .otabs .otab:last-child:nth-child(odd){grid-column:1/-1}
  .otab{border-radius:10px;border:1px solid var(--line);justify-content:center;white-space:normal;text-align:center;padding:8px 10px;min-height:46px;line-height:1.2}
  .otab.on{box-shadow:inset 0 -3px 0 var(--red)}
  .rcode{margin-left:0;width:100%}.rhead .rmeta{margin-left:0}
@@ -628,6 +641,18 @@ function isRight(i){
 }
 
 let asTrainee=false;
+const LECTURES=[
+ {t:'V',name:'Вступительная лекция',desc:'Отделы компании, закон о СМИ, главное из устава, путь до Редактора за 5 дней.',id:'1g2bm8uj_Z6Sr8aaQsLn0S0abDe-axr68DmNyyrYxH-s'},
+ {t:'U',name:'Лекция по уставу',desc:'Обязанности, запреты, график, отпуск, взыскания и увольнение.',id:'1bFA0RodqqkHX65Cd-oepWNxzhzC9bVxdH9MNX7UGeMI'},
+ {t:'P',name:'Лекция по ППО',desc:'Правила подачи объявлений: оформление, запреты, номера, недвижимость, частые ошибки.',id:'14iIfVT8ZZMNhSqmxfyTAiJZb465TN0p5Bzz3Q5RHdVc'}];
+const lecUrl=(L,m)=>'https://docs.google.com/presentation/d/'+L.id+'/'+(m||'embed?start=false&loop=false&delayms=60000');
+function openLecture(L){ const m=document.createElement('div'); m.className='lmod'; m.setAttribute('role','dialog'); m.setAttribute('aria-label',L.name);
+  m.innerHTML=`<div class="lbox"><div class="lhead"><b>${esc(L.name)}</b><span class="lacts" style="margin:0"><a href="${lecUrl(L,'present')}" target="_blank" rel="noopener">На весь экран</a><button id="lx">Закрыть</button></span></div><div class="lframe"><iframe src="${lecUrl(L)}" allowfullscreen title="${esc(L.name)}"></iframe></div></div>`;
+  const close=()=>{ m.remove(); document.removeEventListener('keydown',k); }; const k=e=>{ if(e.key==='Escape') close(); };
+  m.addEventListener('click',e=>{ if(e.target===m) close(); }); m.querySelector('#lx').onclick=close; document.addEventListener('keydown',k); document.body.appendChild(m); }
+function lecCards(staff){ return `<div class="lecs">${LECTURES.map((L,i)=>`<div class="lcard"><span class="tname">${esc(L.name)}</span><span class="tdesc">${esc(L.desc)}</span>
+  <span class="lacts"><button class="go" data-lec="${i}">Смотреть</button>${staff?`<a href="${lecUrl(L,'present')}" target="_blank" rel="noopener">Показ на весь экран</a><a href="${lecUrl(L,'edit')}" target="_blank" rel="noopener">Открыть в Google</a>`:`<a href="${lecUrl(L,'present')}" target="_blank" rel="noopener">На весь экран</a>`}</span></div>`).join('')}</div>`; }
+function wireLec(root){ root.querySelectorAll('[data-lec]').forEach(b=>b.onclick=()=>openLecture(LECTURES[+b.dataset.lec])); }
 function start(){
   access=null;
   const h1=document.getElementById('ph1'), sub=document.getElementById('psub');
@@ -639,7 +664,9 @@ function start(){
     <span class="tname">${esc(t.name)}</span><span class="tdesc">${esc(t.desc)}</span>
     <span class="tmeta">${t.ready?esc(t.total+' заданий · проход '+t.pass+' · '+t.mins+' мин'):'Скоро'}</span></button>`).join('')}</div>
     <button class="trcard" id="trc"><span><span class="tname">Тренажёр ППО</span><span class="tdesc">Запись сумм, проверка чужой редактуры, поиск ошибок, буквы номеров. Задания не повторяют экзамен. Без кода и без оценки, с подсказкой после каждого ответа.</span></span><span class="tgo">Тренироваться →</span></button>
+    <h2 style="margin-top:28px">Лекции перед экзаменом</h2><p class="hint" style="margin:0">Посмотри лекцию к своему экзамену — вопросы идут по ней.</p>${lecCards(false)}
     `;
+  wireLec(app);
   const tobk=document.getElementById('tobk'); if(tobk) tobk.onclick=()=>{ asTrainee=false; start(); };
   app.querySelectorAll('.tcard[data-t]').forEach(b=>b.onclick=()=>{ if(TESTS[b.dataset.t].ready) gate(b.dataset.t); });
   document.getElementById('trc').onclick=()=>{ TR={topic:'all',n:0,ok:0,streak:0}; trainNext(); };
@@ -654,6 +681,7 @@ function gate(t){
   <label class="f" for="ac" style="margin-top:14px">Код допуска</label>
   <input type="text" id="ac" autocomplete="off" placeholder="${esc(t)}-XXXXXX-XXXX-XXXXXX" style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.04em">
   <p class="hint">Код выдаёт экзаменатор. Он действует ограниченное время и засчитывается один раз. На экзамен даётся ${esc(T.mins)} минут — по истечении он завершится сам.</p>
+  ${(()=>{ const i=LECTURES.findIndex(L=>L.t===t); return i<0?'':`<p class="lhint">Ещё не смотрел лекцию? <button data-lec="${i}">${esc(LECTURES[i].name)}</button>${t==='U'?' и <button data-lec="0">Вступительная лекция</button>':''}</p>`; })()}
   <p class="err" id="er"></p>
   <div class="nav"><button id="bk">Назад</button><span style="display:flex;gap:10px;flex-wrap:wrap">${owner?'<button id="pv">Без кода (экзаменатор)</button>':''}<button class="go" id="b">Начать экзамен</button></span></div>`;
   const nm=document.getElementById('nm'), ac=document.getElementById('ac'), er=document.getElementById('er');
@@ -667,6 +695,7 @@ function gate(t){
   document.getElementById('b').onclick=go;
   [nm,ac].forEach(el=>el.addEventListener('keydown',e=>{ if(e.key==='Enter') go(); }));
   document.getElementById('bk').onclick=()=>start();
+  wireLec(app);
   const pv=document.getElementById('pv'); if(pv) pv.onclick=()=>{ if(nm.value.trim().length<3) nm.value='Экзаменатор'; begin({t,k:'TEST',exp:0,preview:true}); };
 }
 
@@ -681,7 +710,7 @@ function ownerPanel(){
    <div class="obox ochk"><h3>Проверить результат</h3>
      <div class="ochkrow"><textarea id="pc" placeholder="Вставь код результата от стажёра: MZ.…"></textarea><button class="go" id="pb">Проверить и сохранить</button></div>
      <p class="err" id="pe"></p><p class="hint" style="margin:4px 0 0">Код допуска выдаётся в карточке стажёра: открой его в списке ниже и нажми «Выдать код».</p></div>
-   <div class="otabs" role="tablist"><button class="otab" role="tab" data-tab="ppl">Стажёры<span class="cnt" id="pcnt"></span></button><button class="otab" role="tab" data-tab="res">Результаты<span class="cnt" id="psc"></span></button><button class="otab" role="tab" data-tab="iss">Коды<span class="cnt" id="isc"></span></button><button class="otab" role="tab" data-tab="st">Частые ошибки<span class="cnt" id="stc"></span></button></div>
+   <div class="otabs" role="tablist"><button class="otab" role="tab" data-tab="ppl">Стажёры<span class="cnt" id="pcnt"></span></button><button class="otab" role="tab" data-tab="res">Результаты<span class="cnt" id="psc"></span></button><button class="otab" role="tab" data-tab="iss">Коды<span class="cnt" id="isc"></span></button><button class="otab" role="tab" data-tab="st">Частые ошибки<span class="cnt" id="stc"></span></button><button class="otab" role="tab" data-tab="lec">Лекции</button></div>
    <section class="opane" data-pane="ppl" role="tabpanel">
     ${rosterHead()}</section>
    <section class="opane" data-pane="res" role="tabpanel">
@@ -695,7 +724,11 @@ function ownerPanel(){
     <p class="hint" id="is">Загружаю…</p><ul class="iss" id="il"></ul></section>
    <section class="opane" data-pane="st" role="tabpanel">
     <p class="hint" style="margin:0 0 10px">По засчитанным попыткам (без повторных и пробных). Фильтр экзамена выбирается во вкладке «Результаты».</p>
-    <div id="stw"></div></section></div>`;
+    <div id="stw"></div></section>
+   <section class="opane" data-pane="lec" role="tabpanel">
+    <p class="hint" style="margin:0 0 4px">Для чтения лекции стажёрам: «Показ на весь экран» открывает слайд-шоу. Текст для чтения к каждому слайду — в заметках: «Открыть в Google» → «Слайд-шоу» → «Режим докладчика». Стажёры видят эти же лекции на своей странице.</p>
+    ${lecCards(true)}</section></div>`;
+  wireLec(el);
   const setTab=k=>{ el.querySelectorAll('.otab').forEach(b=>{ const on=b.dataset.tab===k; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); }); el.querySelectorAll('.opane').forEach(p=>p.hidden=p.dataset.pane!==k); try{ localStorage.setItem('own-tab',k); }catch(e){} };
   window.__setOwnTab=setTab; let t0='ppl'; try{ t0=localStorage.getItem('own-tab')||'ppl'; }catch(e){} if(!el.querySelector('.opane[data-pane="'+t0+'"]')) t0='ppl'; setTab(t0);
   el.querySelectorAll('.otab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
