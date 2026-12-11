@@ -1248,7 +1248,8 @@ function GHStore(token,key,me){
   async function poll(){ if(document.hidden||writing) return; try{ await load(); }catch(e){ subs.forEach(s=>s.err&&!loaded&&s.err(e)); } }
   setInterval(poll,15000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) poll(); });
   window.addEventListener('beforeunload',e=>{ if(pending.length){ e.preventDefault(); e.returnValue=''; } });
-  return { collection:coll, load, users:()=>state.cols.users||{}, pendingCount:()=>pending.length, error:()=>lastErr }; }
+  async function revoked(){ try{ const r=await fetch('https://api.github.com/repos/'+ORP.DATA_REPO+'/contents/admin/revoked-orp.json',{cache:'no-store',headers:H({'Accept':'application/vnd.github.raw'})}); if(!r.ok) return []; return JSON.parse(await r.text()); }catch(e){ return []; } }
+  return { collection:coll, load, revoked, users:()=>state.cols.users||{}, pendingCount:()=>pending.length, error:()=>lastErr }; }
 
 async function orpGate(){
   const LS='orp-code'; const h1=document.getElementById('ph1'), sub=document.getElementById('psub');
@@ -1271,12 +1272,13 @@ async function orpGate(){
       const D=await crypto.subtle.importKey('raw',c.D,{name:'AES-GCM'},false,['encrypt','decrypt']);
       let tok; try{ tok=oDec.decode(await oOpen(D,JSON.stringify(await oJSON(ORP.DIR+'token.enc.json')),false)); }catch(e){ throw new Error('Хранилище ещё не подключено — глава отдела должен сохранить токен в админке.'); }
       const store=GHStore(tok,D,myId); try{ await store.load(); }catch(e){ throw new Error(e.message); }
+      if((await store.revoked()).indexOf(myId)>=0) throw new Error('Доступ для этого браузера завершён. Обратись к главе отдела.');
       try{ localStorage.setItem(LS,code.trim()); }catch(e){}
       const nm=c.name||'Сотрудник'; const us=store.users(); if(!us[myId]||us[myId].name!==nm) store.collection('users').doc(myId).set({name:nm,at:new Date().toISOString()});
       db=store; me=myId; owner=true;
       U={ isOwner:async()=>true, canEdit:async()=>true, id:async()=>myId, profiles:async ids=>{ const u=store.users(), o={}; ids.forEach(i=>{ if(u[i]) o[i]={name:u[i].name}; }); return o; } };
       ORP.me={id:myId,name:nm,store}; asTrainee=false; start();
-      setInterval(async()=>{ try{ const rv=await oJSON(ORP.DIR+'revoked.json'); if(rv.indexOf(myId)>=0){ try{ localStorage.removeItem(LS); }catch(_){} location.reload(); } }catch(_){} },120000);
+      setInterval(async()=>{ try{ let rv=[]; try{ rv=await oJSON(ORP.DIR+'revoked.json'); }catch(_){} rv=rv.concat(await store.revoked()); if(rv.indexOf(myId)>=0){ try{ localStorage.removeItem(LS); }catch(_){} location.reload(); } }catch(_){} },120000);
     }catch(e){ er.textContent=e.message||'Не удалось войти.'; if(silent){ try{ localStorage.removeItem(LS); }catch(_){} } }
     finally{ b.disabled=false; b.textContent='Войти'; } };
   document.getElementById('oenter').onclick=()=>{ const v=document.getElementById('ocode').value; if(!v.trim()){ document.getElementById('oerr').textContent='Вставь код.'; return; } enter(v,false); };

@@ -159,6 +159,17 @@ async function gh(path,opt){ const r=await fetch(API+path,Object.assign({cache:'
 async function ghGet(path){ const r=await gh(path+'?ref=main'); if(r.status===404) return {sha:null,text:null}; if(!r.ok) throw new Error('GitHub ответил '+r.status); const j=await r.json(); return {sha:j.sha,text:s8u(j.content)}; }
 async function ghPut(path,text,sha,message){ const r=await gh(path,{method:'PUT',headers:{'Authorization':'Bearer '+TOKEN,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({message,content:u8s(text),sha:sha||undefined,branch:'main'})});
   if(r.status===409||r.status===422) throw new Error('conflict'); if(!r.ok) throw new Error('GitHub ответил '+r.status); }
+// ---- общее хранилище (закрытый orp-data): список кодов с любого устройства, только по ключу администратора ----
+let ST=null; const SAPI='https://api.github.com/repos/diplomatika007/orp-data/contents/';
+async function loadST(){ ST=null; if(!OK_) return; try{ const r=await fetch('../orp/token.enc.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json(); ST=dec.decode(await open_(await aesKey(OK_),ub64u(j.ct),ub64u(j.iv))); }catch(e){ ST=null; } }
+async function sGet(path){ const r=await fetch(SAPI+path,{cache:'no-store',headers:{'Authorization':'Bearer '+ST,'Accept':'application/vnd.github+json'}}); if(r.status===404) return {sha:null,text:null}; if(!r.ok) throw new Error('Хранилище ответило '+r.status); const j=await r.json(); return {sha:j.sha,text:s8u(j.content)}; }
+async function sPut(path,text,sha,message){ const r=await fetch(SAPI+path,{method:'PUT',cache:'no-store',headers:{'Authorization':'Bearer '+ST,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({message,content:u8s(text),sha:sha||undefined})});
+  if(r.status===409||r.status===422) throw new Error('conflict'); if(!r.ok) throw new Error('Хранилище ответило '+r.status); }
+const sRegPath=()=>'admin/'+SC.reg+'.enc', sRevPath=()=>'admin/revoked-'+(SC===SCOPES.orp?'orp':'ed')+'.json';
+async function sPushReg(m){ if(!ST) return; for(let i=0;i<4;i++){ try{ const g=await sGet(sRegPath()); if(g.text) LIST=merge(await decReg(g.text),LIST); saveReg(LIST); await sPut(sRegPath(),await encReg(LIST),g.sha,m); return; }catch(e){ if(e.message!=='conflict') throw e; } } throw new Error('Не удалось сохранить список, попробуй ещё раз.'); }
+async function sSetRevoked(id,on){ for(let i=0;i<4;i++){ try{ const g=await sGet(sRevPath()); let a=g.text?JSON.parse(g.text):[]; a=a.filter(x=>x!==id); if(on) a.push(id); await sPut(sRevPath(),JSON.stringify(a),g.sha,(on?'Завершён':'Восстановлен')+' доступ: '+id); return a; }catch(e){ if(e.message!=='conflict') throw e; } } throw new Error('Не удалось сохранить, попробуй ещё раз.'); }
+async function pushAll(m){ const errs=[]; if(ST){ try{ await sPushReg(m); }catch(e){ errs.push(e.message); } } if(TOKEN){ try{ await pushReg(m); }catch(e){ errs.push(e.message); } } if(errs.length) throw new Error(errs[0]); }
+const canRevoke=()=>!!TOKEN || (!!ST && SC===SCOPES.orp);
 async function encReg(list){ const {iv,ct}=await seal(RK,enc.encode(JSON.stringify(list))); return JSON.stringify({v:1,iv:b64u(iv),ct:b64u(ct)}); }
 async function decReg(text){ const j=JSON.parse(text); return JSON.parse(dec.decode(await open_(RK,ub64u(j.ct),ub64u(j.iv)))); }
 function merge(a,b){ const m=new Map(); a.concat(b).forEach(x=>{ if(x&&x.id){ const o=m.get(x.id); m.set(x.id,o?Object.assign({},o,x,{name:x.name||o.name}):x); } }); return [...m.values()].sort((x,y)=>String(x.at).localeCompare(String(y.at))); }
@@ -169,11 +180,15 @@ async function sync(){ // подтягивает общий список и от
       const g=await ghGet(SC.dir+'issued.enc.json'); if(g.text){ LIST=merge(await decReg(g.text),LIST); } saveReg(LIST);
       if(!g.text && LIST.length) await pushReg('Список кодов редактора');
     }catch(e){ msg(e.message,true); } }
+  if(ST){ try{ const g=await sGet(sRegPath()); const before=LIST.length; let remote=[]; if(g.text){ remote=await decReg(g.text); LIST=merge(remote,LIST); } saveReg(LIST);
+      if(LIST.length>remote.length) await sPushReg('Список кодов ('+SC.tag+')');
+      const rv=await sGet(sRevPath()); if(rv.text){ const a=JSON.parse(rv.text); if(SC===SCOPES.orp) REV=[...new Set(REV.concat(a))]; else if(!TOKEN) REV=[...new Set(REV.concat(a.filter(x=>REV.indexOf(x)>=0)))]; }
+    }catch(e){ msg('Общий список: '+e.message,true); } }
   draw(); }
 async function pushReg(m){ for(let i=0;i<3;i++){ try{ const g=await ghGet(SC.dir+'issued.enc.json'); let cur=LIST; if(g.text) cur=merge(await decReg(g.text),LIST); LIST=cur; saveReg(LIST); await ghPut(SC.dir+'issued.enc.json',await encReg(LIST),g.sha,m); return; }catch(e){ if(e.message!=='conflict') throw e; } } throw new Error('Не удалось сохранить список, попробуй ещё раз.'); }
 async function setRevoked(id,on){ for(let i=0;i<3;i++){ try{ const g=await ghGet(SC.dir+'revoked.json'); let a=g.text?JSON.parse(g.text):[]; a=a.filter(x=>x!==id); if(on) a.push(id);
       await ghPut(SC.dir+'revoked.json',JSON.stringify(a)+'\n',g.sha,(on?'Завершён':'Восстановлен')+' доступ ('+SC.tag+'): '+id); REV=a; return; }catch(e){ if(e.message!=='conflict') throw e; } } throw new Error('Не удалось сохранить, попробуй ещё раз.'); }
-function ghUI(){ $('ghform').hidden=!!TOKEN; $('ghon').hidden=!TOKEN; $('ghstate').textContent=TOKEN?'GitHub подключён: список общий для всех твоих устройств, коды завершаются кнопкой. Изменения начинают действовать примерно через 1–2 минуты.':'Чтобы завершать коды прямо отсюда и видеть список с любого устройства, подключи GitHub-токен (один раз).'; }
+function ghUI(){ $('ghform').hidden=!!TOKEN; $('ghon').hidden=!TOKEN; $('ghstate').textContent=(ST&&!TOKEN)?'Список выданных кодов общий для всех твоих устройств (хранится в закрытом хранилище). Коды панели ОРП завершаются кнопкой; чтобы так же завершать коды редактора, подключи токен сайта.':TOKEN?'GitHub подключён: список общий для всех твоих устройств, коды завершаются кнопкой. Изменения начинают действовать примерно через 1–2 минуты.':'Чтобы завершать коды прямо отсюда и видеть список с любого устройства, подключи GitHub-токен (один раз).'; }
 async function loadToken(){ try{ const s=localStorage.getItem(GT); if(!s) return; const j=JSON.parse(s); TOKEN=dec.decode(await open_(RK,ub64u(j.ct),ub64u(j.iv))); }catch(e){ TOKEN=null; } }
 $('ghhelp').onclick=()=>{ $('ghhow').hidden=!$('ghhow').hidden; };
 $('ghsave').onclick=async()=>{ const v=$('ght').value.trim(); if(!v){ $('ght').focus(); return; } TOKEN=v; msg('Проверяю токен…');
@@ -189,12 +204,12 @@ async function openPanel(key,remember){
     K=pay.slice(0,16); HP=await crypto.subtle.importKey('pkcs8',pay.slice(16),EC,false,['deriveBits']); RK=await kdf(kk,'mlive-registry-v1',100000);
     try{ const o=await (await fetch('../orp/admin.json?t='+Date.now(),{cache:'no-store'})).json(); const op=await open_(await kdf(kk,'mlive-orp-admin-v1',300000),ub64u(o.ct),ub64u(o.iv)); OK_=op.slice(0,16); OHP=await crypto.subtle.importKey('pkcs8',op.slice(16),EC,false,['deriveBits']); }catch(e){ OK_=null; OHP=null; $('scorp').disabled=true; }
     if(remember){ try{ localStorage.setItem(AK,key); }catch(e){} }
-    $('lock').hidden=true; $('panel').hidden=false; await loadToken(); ghUI(); await sync(); $('nm').focus();
+    $('lock').hidden=true; $('panel').hidden=false; await loadToken(); await loadST(); ghUI(); await sync(); $('nm').focus();
   }catch(e){ $('aerr').textContent=e.message||'Ошибка.'; try{ localStorage.removeItem(AK); }catch(_){} }
   finally{ $('aok').disabled=false; $('aok').textContent='Открыть'; }
 }
 function row(r,revd){ return `<li class="${revd?'rev':''}"><span class="n">${esc(r.name)}</span><span class="m">выдан ${esc(new Date(r.at).toLocaleDateString('ru-RU'))} · ID ${esc(r.id)}</span>`+
-  (TOKEN?`<button class="sm ${revd?'':'stop'}" data-act="${revd?'back':'stop'}" data-id="${esc(r.id)}">${revd?'Вернуть доступ':'Завершить'}</button>`:(revd?'':`<button class="sm" data-act="copy" data-id="${esc(r.id)}" data-name="${esc(r.name)}">ID для отзыва</button>`))+`</li>`; }
+  (canRevoke()?`<button class="sm ${revd?'':'stop'}" data-act="${revd?'back':'stop'}" data-id="${esc(r.id)}">${revd?'Вернуть доступ':'Завершить'}</button>`:(revd?'':`<button class="sm" data-act="copy" data-id="${esc(r.id)}" data-name="${esc(r.name)}">ID для отзыва</button>`))+`</li>`; }
 function draw(){ const L=LIST.slice().reverse(); const act=L.filter(r=>REV.indexOf(r.id)<0), rv=L.filter(r=>REV.indexOf(r.id)>=0);
   $('ca').textContent=act.length?'· '+act.length:''; $('cr').textContent=rv.length?'· '+rv.length:'';
   $('list').innerHTML=act.length?act.map(r=>row(r,false)).join(''):'<li><span class="m">Активных кодов нет.</span></li>';
@@ -204,7 +219,7 @@ function draw(){ const L=LIST.slice().reverse(); const act=L.filter(r=>REV.index
     const stop=b.dataset.act==='stop', it=LIST.find(x=>x.id===b.dataset.id);
     if(stop && b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='Точно завершить?'; setTimeout(()=>{ if(b.isConnected){ b.dataset.sure=''; b.textContent='Завершить'; } },4000); return; }
     b.disabled=true; b.textContent='Сохраняю…';
-    try{ await setRevoked(b.dataset.id,stop); msg((stop?'Доступ завершён: ':'Доступ возвращён: ')+(it?it.name:b.dataset.id)+'. Сработает примерно через 1–2 минуты.'); }catch(e){ msg(e.message,true); }
+    try{ if(SC===SCOPES.orp && ST){ const a=await sSetRevoked(b.dataset.id,stop); REV=stop?[...new Set(REV.concat([b.dataset.id]))]:REV.filter(x=>x!==b.dataset.id); } if(TOKEN) await setRevoked(b.dataset.id,stop); draw(); msg((stop?'Доступ завершён: ':'Доступ возвращён: ')+(it?it.name:b.dataset.id)+'. Сработает примерно через 1–2 минуты.'); }catch(e){ msg(e.message,true); }
     draw(); }); }
 async function storeState(){ if(SC!==SCOPES.orp){ $('orpstore').hidden=true; return; } $('orpstore').hidden=false;
   let has=false; try{ const r=await fetch('../orp/token.enc.json?t='+Date.now(),{cache:'no-store'}); has=r.ok; }catch(e){}
@@ -236,15 +251,15 @@ $('gen').onclick=async()=>{ const n=$('nm').value.trim(); if(!n){ $('nm').focus(
   const rq=$('rq').value.trim(); $('gerr2').textContent=''; if(!rq){ $('gerr2').textContent='Вставь запрос сотрудника (начинается с MLR-).'; $('rq').focus(); return; }
   let c; try{ c=await makeCode(SC===SCOPES.orp?OHP:HP,rq,SC===SCOPES.orp?OK_:K,n); if(SC.pre!=='ML2-') c.code=SC.pre+c.code.slice(4); }catch(e){ $('gerr2').textContent='Запрос не подходит — попроси сотрудника скопировать его целиком.'; return; }
   LIST=merge(LIST,[{name:n,id:c.id,at:new Date().toISOString()}]); saveReg(LIST);
-  if(REV.indexOf(c.id)>=0 && TOKEN){ try{ await setRevoked(c.id,false); }catch(e){} }
+  if(REV.indexOf(c.id)>=0){ try{ if(SC===SCOPES.orp&&ST) await sSetRevoked(c.id,false); if(TOKEN) await setRevoked(c.id,false); }catch(e){} }
   const link=new URL(SC.link,location.href).href;
   $('cbox').textContent=c.code; $('newc').hidden=false;
   $('cpc').onclick=()=>copy(c.code,$('cpc'));
   $('cpm').onclick=()=>copy('Твой код для '+(SC===SCOPES.orp?'панели отдела по работе с персоналом':'редактора объявлений')+': '+c.code+'\nСсылка: '+link+'\nКод работает только в том браузере, откуда ты прислал запрос.',$('cpm'));
   $('nm').value=''; $('rq').value=''; draw();
-  if(TOKEN){ try{ await pushReg('Выдан код ('+SC.tag+'): '+n); msg('Код выдан и сохранён в общем списке.'); }catch(e){ msg('Код выдан, но список на GitHub не сохранился: '+e.message,true); } } };
+  if(TOKEN||ST){ try{ await pushAll('Выдан код ('+SC.tag+'): '+n); msg('Код выдан и сохранён в общем списке.'); }catch(e){ msg('Код выдан, но общий список не сохранился: '+e.message,true); } } };
 $('exp').onclick=()=>copy(JSON.stringify(LIST),$('exp'));
-$('imp').onclick=async()=>{ const s=prompt('Вставь резервную копию списка:'); if(!s) return; try{ const a=JSON.parse(s); if(!Array.isArray(a)) throw 0; LIST=merge(LIST,a); saveReg(LIST); draw(); if(TOKEN) await pushReg('Восстановлен список кодов'); msg('Список восстановлен.'); }catch(e){ msg('Не похоже на резервную копию.',true); } };
+$('imp').onclick=async()=>{ const s=prompt('Вставь резервную копию списка:'); if(!s) return; try{ const a=JSON.parse(s); if(!Array.isArray(a)) throw 0; LIST=merge(LIST,a); saveReg(LIST); draw(); if(TOKEN||ST) await pushAll('Восстановлен список кодов'); msg('Список восстановлен.'); }catch(e){ msg('Не похоже на резервную копию.',true); } };
 try{ const k=localStorage.getItem(AK); if(k){ $('ak').value=k; $('rem').checked=true; openPanel(k,true); } }catch(e){}
 })();
 // фон
