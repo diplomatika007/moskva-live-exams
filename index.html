@@ -809,7 +809,7 @@ function drawPeople(){
 /* ===== Список стажёров ===== */
 const RANKS=['','Стажёр','Рекламный агент','Редактор'];
 const DEPTS=['Отдел по работе с персоналом','Редакционный отдел','Программный отдел','Отдел внешних коммуникаций и событий'];
-const AR={dept:'Вступил в отдел',fail:'Не прошёл стажировку за 5 дней',quit:'Уволился по собственному желанию',rep3:'Уволен: 3 выговора',absent:'Уволен: отсутствие 7+ дней',other:'Другое'};
+const AR={dept:'Вступил в отдел',fail:'Не прошёл стажировку за 5 дней',quit:'Уволился по собственному желанию',rep3:'Уволен: 3 выговора',absent:'Уволен: отсутствие 7+ дней',other:'Другое',bl:'Внесён в чёрный список'};
 const DAYMS=864e5;
 let STAFF=[], unsubM=null, rStaffOpen=false, rImpMsg='', rImpOpen=false, unsubR=null, ROS=[], rq='', rview='act', ropen=null, PN={}, rPending=false, RCODE={}, rLoaded=false;
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
@@ -924,8 +924,13 @@ function rDetail(r){ const ps=penStat(r); const arc=r.status==='arc'; const nt=n
    <h4>Заметки</h4><textarea data-f="notes" placeholder="Видно всем проверяющим">${esc(r.notes||'')}</textarea>
    <div class="nav" style="margin-top:6px"><span class="hint" data-ns style="margin:0"></span><button data-savenotes="1">Сохранить заметку</button></div>
    ${log?`<details class="rlog"><summary>История</summary><ul>${log}</ul></details>`:''}
+   <h4>Чёрный список</h4>
+   ${(r.arc&&r.arc.bl&&Date.parse(r.arc.bl)>Date.now())?`<div class="ract"><span class="tag" style="color:var(--red)">В ЧС до ${esc(fmtD(r.arc.bl))}</span>${r.arc.blWhy||(r.arc.r==='bl'&&r.arc.note)?`<span class="hint" style="margin:0">${esc(r.arc.blWhy||r.arc.note)}</span>`:''}<button data-blo="1">Снять с ЧС</button></div>`:
+   `<div class="ract"><select data-bld><option value="14" selected>14 дней (ст. 2.6)</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="60">60 дней</option><option value="90">90 дней</option></select>
+    <input type="text" data-blw placeholder="Причина (пункт устава)" style="flex:1;min-width:180px"><button class="del" data-bl="1">В чёрный список</button></div>
+    <p class="hint" style="margin:0">${arc?'Человек уже в архиве — останется там, но обратно его не примут до конца срока.':'Сотрудник уйдёт в архив, а при попытке снова добавить его в список панель предупредит о ЧС.'}</p>`}
    ${arc?`<div class="ract"><button class="go" data-restore="1">Вернуть в список</button><button class="del" data-kill="1">Удалить навсегда</button></div>`:
-   `<div class="ract rarc"><select data-ar>${Object.entries(AR).map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select>
+   `<div class="ract rarc"><select data-ar>${Object.entries(AR).filter(([k])=>k!=='bl').map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select>
     <select data-ad>${DEPTS.map(d=>`<option>${esc(d)}</option>`).join('')}</select>
     <input type="text" data-an placeholder="Комментарий" style="flex:1;min-width:160px"><button class="del" data-arc="1">Убрать в архив</button></div>
     <p class="hint" data-ah style="margin:0"></p>`}
@@ -994,6 +999,13 @@ function rWire(w){
   const ab=q('[data-arc]'); if(ab) ab.onclick=async()=>{ if(ab.dataset.c!=='1'){ ab.dataset.c='1'; ab.textContent='Точно в архив?'; return; } const now=new Date(); const why=ar.value;
     const arc={r:why,at:now.toISOString(),by:me||'',note:(q('[data-an]').value||'').trim()}; if(why==='dept') arc.dept=ad.value; if(why==='fail') arc.bl=new Date(now.getTime()+14*DAYMS).toISOString();
     ropen=null; await rUpd(id,{status:'arc',arc},'В архив: '+AR[why]+(arc.dept?' — '+arc.dept:'')+(arc.note?' ('+arc.note+')':'')); };
+  const blb=q('[data-bl]'); if(blb) blb.onclick=async()=>{ if(blb.dataset.c!=='1'){ blb.dataset.c='1'; blb.textContent='Точно в ЧС?'; return; }
+    const now=new Date(), days=+q('[data-bld]').value||14, until=new Date(now.getTime()+days*DAYMS).toISOString(), why=(q('[data-blw]').value||'').trim();
+    const txt='В чёрный список до '+fmtD(until)+(why?' ('+why+')':'');
+    if(r.status==='arc'){ await rUpd(id,{arc:Object.assign({},r.arc||{},{bl:until,blWhy:why,blAt:now.toISOString(),blBy:me||''})},txt); }
+    else { ropen=null; await rUpd(id,{status:'arc',arc:{r:'bl',at:now.toISOString(),by:me||'',note:why,bl:until}},txt); } };
+  const blo=q('[data-blo]'); if(blo) blo.onclick=async()=>{ if(blo.dataset.c!=='1'){ blo.dataset.c='1'; blo.textContent='Точно снять?'; return; }
+    await rUpd(id,{arc:Object.assign({},r.arc||{},{bl:new Date().toISOString()})},'Снят с чёрного списка'); };
   const rs=q('[data-restore]'); if(rs) rs.onclick=async()=>{ const k=recKeys(r)[0]; const a=activeFor(k); if(a){ alert('Уже есть в активном списке: '+a.name); return; } rview='act'; document.querySelectorAll('#rvc .chip').forEach(x=>x.classList.toggle('on',x.dataset.v==='act')); await rUpd(id,{status:'act',arc:null},'Возвращён в список'); };
   const kb=q('[data-kill]'); if(kb) kb.onclick=async()=>{ if(kb.dataset.c!=='1'){ kb.dataset.c='1'; kb.textContent='Удалить без возврата?'; return; } ropen=null; try{ await db.collection('roster').doc(id).delete(); }catch(e){ kb.textContent='Ошибка'; } };
 }
