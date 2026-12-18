@@ -145,7 +145,12 @@ async function unlock(code,silent){
     $('gate').hidden=true; $('ed').hidden=false; $('who').hidden=false; $('whoname').textContent='Вход: '+(c.name||'сотрудник');
     $('in').focus(); $('ver').textContent='Версия редактора: '+(PPOEditor.version||'?');
     if(!window.__revTimer){ const myId=await devId(d.pub); const chk=async()=>{ try{ const rv=await getJSON('revoked.json'); if(rv.indexOf(myId)>=0){ clearInterval(window.__revTimer); try{ localStorage.removeItem(LS); }catch(_){} location.reload(); return; } }catch(_){}
-        try{ const vj=await getJSON('version.json'); if(vj&&vj.v&&PPOEditor.version&&vj.v!==PPOEditor.version) $('upd').hidden=false; }catch(_){} };
+        try{ const vj=await getJSON('version.json'); if(vj&&vj.v&&PPOEditor.version&&vj.v!==PPOEditor.version){
+          // новая версия движка — подгружаем сами, без перезагрузки страницы
+          try{ const p2=await getJSON('app.enc.json'); const s2=dec.decode(await open_(await aesKey(c.K),ub64u(p2.ct),ub64u(p2.iv)));
+            await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=URL.createObjectURL(new Blob([s2],{type:'text/javascript'})); s.onload=ok; s.onerror=no; document.body.appendChild(s); });
+            $('ver').textContent='Версия редактора: '+(PPOEditor.version||'?'); $('upd').hidden=true;
+          }catch(_){ $('upd').hidden=false; } } }catch(_){} };
       window.__revTimer=setInterval(chk,120000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) chk(); }); }
   }catch(e){ if(!silent) $('gerr').textContent=e.message||'Не удалось войти.'; else { try{ localStorage.removeItem(LS); }catch(_){} $('gerr').textContent=e.message; } }
   finally{ $('enter').disabled=false; $('enter').textContent='Войти'; }
