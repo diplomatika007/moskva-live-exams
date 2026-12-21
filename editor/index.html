@@ -119,6 +119,10 @@ const $=id=>document.getElementById(id);
 // ---- вход ----
 const LS='ml-editor-code';
 async function getJSON(u){ const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('net'); return r.json(); }
+// именная метка сборки: привязывает расшифрованный движок к сотруднику (name|id|дата), чтобы по утёкшей копии было видно источник
+function wmMake(name,id){ const pay=(name||'')+'|'+(id||'')+'|'+new Date().toISOString().slice(0,10),s='mlive-wm-7',b=new TextEncoder().encode(pay);
+  for(let i=0;i<b.length;i++) b[i]^=s.charCodeAt(i%s.length); return btoa(String.fromCharCode.apply(null,b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function wmStamp(src,wm){ return '/* ML-PPO · Москва-Live · сборка привязана к получателю, копирование отслеживается · '+wm+' */\n'+src.split('"__WM__"').join(JSON.stringify(wm)); }
 // ключ устройства: создаётся один раз, хранится в браузере и не извлекается
 function idb(){ return new Promise((ok,no)=>{ const r=indexedDB.open('ml-editor',1); r.onupgradeneeded=()=>r.result.createObjectStore('k'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }); }
 async function idbGet(k){ const db=await idb(); return new Promise((ok,no)=>{ const q=db.transaction('k').objectStore('k').get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>no(q.error); }); }
@@ -144,7 +148,8 @@ async function unlock(code,silent){
     const EX=await expOf(); if(EX && Date.now()>EX) throw Object.assign(new Error('Срок действия кода истёк '+new Date(EX).toLocaleDateString('ru-RU')+'. Напиши главе отдела, чтобы продлил его, — новый код не понадобится.'),{keep:true});
     const pkg=await getJSON('app.enc.json');
     let src; try{ src=dec.decode(await open_(await aesKey(c.K),ub64u(pkg.ct),ub64u(pkg.iv))); }catch(e){ throw new Error('Код устарел — попроси новый у главы отдела.'); }
-    if(!window.PPOEditor){ await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=URL.createObjectURL(new Blob([src],{type:'text/javascript'})); s.onload=ok; s.onerror=no; document.body.appendChild(s); }); }
+    const WM=wmMake(c.name||'',await devId(d.pub)); window.__wm=WM;
+    if(!window.PPOEditor){ await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=URL.createObjectURL(new Blob([wmStamp(src,WM)],{type:'text/javascript'})); s.onload=ok; s.onerror=no; document.body.appendChild(s); }); }
     try{ localStorage.setItem(LS,code.trim()); }catch(e){}
     $('gate').hidden=true; $('ed').hidden=false; $('who').hidden=false; $('whoname').textContent='Вход: '+(c.name||'сотрудник')+(EX?' · код до '+new Date(EX).toLocaleDateString('ru-RU'):'');
     $('in').focus(); $('ver').textContent='Версия редактора: '+(PPOEditor.version||'?');
@@ -152,7 +157,7 @@ async function unlock(code,silent){
         try{ const vj=await getJSON('version.json'); if(vj&&vj.v&&PPOEditor.version&&vj.v!==PPOEditor.version){
           // новая версия движка — подгружаем сами, без перезагрузки страницы
           try{ const p2=await getJSON('app.enc.json'); const s2=dec.decode(await open_(await aesKey(c.K),ub64u(p2.ct),ub64u(p2.iv)));
-            await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=URL.createObjectURL(new Blob([s2],{type:'text/javascript'})); s.onload=ok; s.onerror=no; document.body.appendChild(s); });
+            await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=URL.createObjectURL(new Blob([wmStamp(s2,window.__wm||'')],{type:'text/javascript'})); s.onload=ok; s.onerror=no; document.body.appendChild(s); });
             $('ver').textContent='Версия редактора: '+(PPOEditor.version||'?'); $('upd').hidden=true;
           }catch(_){ $('upd').hidden=false; } } }catch(_){} };
       window.__revTimer=setInterval(chk,120000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) chk(); }); }
