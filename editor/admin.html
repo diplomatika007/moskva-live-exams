@@ -73,7 +73,14 @@ button:disabled{opacity:.5;cursor:wait}
 .pill.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
 .pill.bad{color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
 .pill.inf{color:var(--mut);border-color:var(--line)}
-@media (max-width:600px){.list .acts{width:100%}.list .acts button.sm{flex:1}}
+.list li .term{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 0 2px;border-top:1px dashed var(--line);margin-top:2px}
+.list li .term .lb{font-size:12.5px;color:var(--mut);margin-right:2px}
+.list li .term button.sm{min-height:30px;padding:0 10px;font-size:13px}
+.list li .term input[type=number],.list li .term input[type=date]{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-height:30px}
+.list li .term input[type=number]{width:64px;text-align:center}
+.list li .term .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+button.sm.on{border-color:var(--accent,#ff4d5a);color:var(--accent,#ff4d5a)}
+@media (max-width:600px){.list .acts{width:100%}.list .acts button.sm{flex:1}.list li .term .sep{display:none}}
 .list li.rev .n{text-decoration:line-through;color:var(--mut)}
 .codebox{font:14px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-wrap:anywhere;margin:10px 0}
 input[type=text],input[type=password]{width:100%;font:16px/1.5 "Golos Text",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
@@ -183,7 +190,7 @@ const canRevoke=()=>!!TOKEN || (!!ST && SC===SCOPES.orp);
 async function encReg(list){ const {iv,ct}=await seal(RK,enc.encode(JSON.stringify(list))); return JSON.stringify({v:1,iv:b64u(iv),ct:b64u(ct)}); }
 async function decReg(text){ const j=JSON.parse(text); return JSON.parse(dec.decode(await open_(RK,ub64u(j.ct),ub64u(j.iv)))); }
 function merge(a,b){ const m=new Map(); a.concat(b).forEach(x=>{ if(x&&x.id){ const o=m.get(x.id); m.set(x.id,o?Object.assign({},o,x,{name:x.name||o.name}):x); } }); return [...m.values()].sort((x,y)=>String(x.at).localeCompare(String(y.at))); }
-let EXP={};
+let EXP={}, TERM_OPEN=null;
 const sExpPath=()=>'admin/expiry-'+(SC===SCOPES.orp?'orp':'ed')+'.json';
 const canExp=()=>!!TOKEN || (!!ST && SC===SCOPES.orp);
 function mergeExp(a,b){ const o=Object.assign({},a||{}); Object.entries(b||{}).forEach(([k,v])=>{ if(!o[k]||Date.parse(v)>Date.parse(o[k])) o[k]=v; }); return o; }
@@ -236,9 +243,15 @@ async function openPanel(key,remember){
 function row(r,revd){ const ex=EXP[r.id], exT=Date.parse(ex), left=Math.ceil((exT-Date.now())/864e5);
   const pill=revd?'':(!ex?'<span class="pill inf">∞ бессрочно</span>':(left<=0?`<span class="pill bad"><i></i>истёк ${esc(fmtD(ex))}</span>`:`<span class="pill ${left<=2?'warn':'ok'}"><i></i>до ${esc(fmtD(ex))} · ${left} дн.</span>`));
   let acts='';
-  if(!revd&&canExp()) acts+=`<button class="sm" data-act="ext" data-id="${esc(r.id)}">+7 дней</button>`+(ex?`<button class="sm" data-act="inf" data-id="${esc(r.id)}">Бессрочно</button>`:'');
+  if(!revd&&canExp()) acts+=`<button class="sm ${TERM_OPEN===r.id?'on':''}" data-act="term" data-id="${esc(r.id)}">Срок ▾</button>`;
   acts+=canRevoke()?`<button class="sm ${revd?'':'stop'}" data-act="${revd?'back':'stop'}" data-id="${esc(r.id)}">${revd?'Вернуть доступ':'Завершить'}</button>`:(revd?'':`<button class="sm" data-act="copy" data-id="${esc(r.id)}" data-name="${esc(r.name)}">ID для отзыва</button>`);
-  return `<li class="${revd?'rev':''}"><div class="cw"><div class="n" title="${esc(r.name)}">${esc(r.name)}</div><div class="m">выдан ${esc(new Date(r.at).toLocaleDateString('ru-RU'))} · ID ${esc(r.id)}</div></div>${pill}<div class="acts">${acts}</div></li>`; }
+  let term='';
+  if(!revd&&canExp()&&TERM_OPEN===r.id){ const id=esc(r.id), dflt=new Date((isNaN(exT)||exT<Date.now()?Date.now():exT)+(ex?0:7*864e5)), dv=dflt.getFullYear()+'-'+String(dflt.getMonth()+1).padStart(2,'0')+'-'+String(dflt.getDate()).padStart(2,'0');
+    term=`<div class="term"><span class="lb">Продлить:</span>`+[1,3,7,14,30].map(d=>`<button class="sm" data-act="add" data-d="${d}" data-id="${id}">+${d}</button>`).join('')+
+      `<span class="sep"></span><span class="lb">или на</span><input type="number" min="-365" max="365" step="1" value="7" data-tn="${id}"><span class="lb">дн.</span><button class="sm" data-act="addn" data-id="${id}">Применить</button>`+
+      `<span class="sep"></span><span class="lb">до даты</span><input type="date" value="${dv}" data-td="${id}"><button class="sm" data-act="setd" data-id="${id}">Задать</button>`+
+      (ex?`<span class="sep"></span><button class="sm" data-act="inf" data-id="${id}">Бессрочно</button>`:'')+`</div>`; }
+  return `<li class="${revd?'rev':''}"><div class="cw"><div class="n" title="${esc(r.name)}">${esc(r.name)}</div><div class="m">выдан ${esc(new Date(r.at).toLocaleDateString('ru-RU'))} · ID ${esc(r.id)}</div></div>${pill}<div class="acts">${acts}</div>${term}</li>`; }
 function draw(){ const L=LIST.slice().reverse(); const act=L.filter(r=>REV.indexOf(r.id)<0), rv=L.filter(r=>REV.indexOf(r.id)>=0);
   $('ca').textContent=act.length?'· '+act.length:''; $('cr').textContent=rv.length?'· '+rv.length:'';
   $('list').innerHTML=act.length?act.map(r=>row(r,false)).join(''):'<li><span class="m">Активных кодов нет.</span></li>';
@@ -246,9 +259,16 @@ function draw(){ const L=LIST.slice().reverse(); const act=L.filter(r=>REV.index
   document.querySelectorAll('.list button[data-act]').forEach(b=>b.onclick=async()=>{
     if(b.dataset.act==='copy') return copy('Отозвать код редактора: '+b.dataset.name+' — ID '+b.dataset.id,b);
     const it=LIST.find(x=>x.id===b.dataset.id);
-    if(b.dataset.act==='ext'||b.dataset.act==='inf'){ b.disabled=true; b.textContent='Сохраняю…';
-      try{ let iso=null; if(b.dataset.act==='ext'){ const cur=Date.parse(EXP[b.dataset.id]); const base=Math.max(Date.now(),isNaN(cur)?0:cur); iso=new Date(base+7*864e5).toISOString(); }
-        await setExpiry(b.dataset.id,iso,it&&it.name); msg((it?it.name:b.dataset.id)+': '+(iso?'код продлён до '+fmtD(iso):'код теперь бессрочный')+'. Сработает примерно через 1–2 минуты.'); }catch(e){ msg(e.message,true); }
+    if(b.dataset.act==='term'){ TERM_OPEN=TERM_OPEN===b.dataset.id?null:b.dataset.id; draw(); return; }
+    if(['add','addn','setd','inf'].indexOf(b.dataset.act)>=0){ const id=b.dataset.id, cur=Date.parse(EXP[id]); let iso=null, days=null;
+      if(b.dataset.act==='add') days=+b.dataset.d;
+      if(b.dataset.act==='addn'){ const inp=document.querySelector('input[data-tn="'+id+'"]'); days=Math.round(+(inp&&inp.value)); if(!days){ msg('Укажи число дней: например 5, или −3, чтобы сократить.',true); return; } }
+      if(days!=null){ const base=days>0?Math.max(Date.now(),isNaN(cur)?0:cur):(isNaN(cur)?Date.now():cur); iso=new Date(base+days*864e5).toISOString(); }
+      if(b.dataset.act==='setd'){ const inp=document.querySelector('input[data-td="'+id+'"]'); if(!inp||!inp.value){ msg('Выбери дату.',true); return; } const [y,mo,d]=inp.value.split('-').map(Number); iso=new Date(y,mo-1,d,23,59,0).toISOString(); }
+      b.disabled=true; const old=b.textContent; b.textContent='Сохраняю…';
+      try{ await setExpiry(id,iso,it&&it.name); const nm=it?it.name:id;
+        msg(nm+': '+(!iso?'код теперь бессрочный':(Date.parse(iso)<=Date.now()?'срок кода завершён ('+fmtD(iso)+')':'код действует до '+fmtD(iso)))+'. Сработает примерно через 1–2 минуты.'); TERM_OPEN=null; }
+      catch(e){ msg(e.message,true); b.disabled=false; b.textContent=old; return; }
       draw(); return; }
     const stop=b.dataset.act==='stop';
     if(stop && b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='Точно завершить?'; setTimeout(()=>{ if(b.isConnected){ b.dataset.sure=''; b.textContent='Завершить'; } },4000); return; }
