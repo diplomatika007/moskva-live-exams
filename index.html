@@ -259,6 +259,10 @@ const b64e = str => btoa(unescape(encodeURIComponent(str))).replace(/\+/g,'-').r
 const b64d = str => decodeURIComponent(escape(atob(str.replace(/-/g,'+').replace(/_/g,'/'))));
 const GEN_KEYS=['kk','k','plate','noprice','round','noreg'];
 const b64eB = u8 => { let s=''; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const b32e = u8 => { let out='',bits=0,val=0; for(const b of u8){ val=(val<<8)|b; bits+=8; while(bits>=5){ out+=B32[(val>>>(bits-5))&31]; bits-=5; } val&=(1<<bits)-1; } if(bits>0) out+=B32[(val<<(5-bits))&31]; return out; };
+const b32n = s => String(s).toUpperCase().replace(/[IL]/g,'1').replace(/O/g,'0').replace(/U/g,'V').replace(/[^0-9A-Z]/g,'');
+const b32d = s => { s=b32n(s); const out=[]; let bits=0,val=0; for(const ch of s){ const v=B32.indexOf(ch); if(v<0) throw new Error('b32'); val=(val<<5)|v; bits+=5; if(bits>=8){ out.push((val>>>(bits-8))&255); bits-=8; val&=(1<<bits)-1; } } return new Uint8Array(out); };
 const b64dB = str => { const s=atob(str.replace(/-/g,'+').replace(/_/g,'/')); const u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; };
 async function zip(u8,dir){ const cs=dir?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw'); const w=cs.writable.getWriter(); w.write(u8); w.close(); return new Uint8Array(await new Response(cs.readable).arrayBuffer()); }
 // Короткий код: компактный массив вместо объекта, верные ответы в редактуре без текста, сжатие deflate.
@@ -271,19 +275,28 @@ async function makeCode(p){
   const arr=[2,p.tt,p.x||'',p.e?Math.round(p.e/60000):0,p.n,Math.round(Date.parse(p.d)/60000),p.v,p.s,p.t,A];
   const raw=new TextEncoder().encode(JSON.stringify(arr));
   let body, tag;
-  try{ body=b64eB(await zip(raw,true)); tag='MZ'; }catch(e){ body=b64eB(raw); tag='MJ'; }
-  return tag+'.'+body+'.'+fnv(body+SALT).slice(0,6);
+  try{ body=b32e(await zip(raw,true)); tag='MZ2'; }catch(e){ body=b32e(raw); tag='MJ2'; }
+  return tag+'.'+body+'.'+fnv(body+SALT).slice(0,6).toUpperCase();
 }
 async function readCode(c){
-  const s=String(c).trim().replace(/\s+/g,'');
+  const s=String(c).trim().replace(/[\s`*~|]+/g,'');
   let m=s.match(/^PPO1\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/);
   if(m){ let j; try{ j=b64d(m[1]); }catch(e){ return {err:'Код повреждён — попроси прислать его ещё раз целиком.'}; }
     if(fnv(j+SALT)!==m[2]) return {err:'Код изменён или повреждён — проверка не пройдена.'};
     try{ return {p:JSON.parse(j)}; }catch(e){ return {err:'Код повреждён.'}; } }
+  // новый формат: MZ2.<base32>.<сумма> — Discord его не портит, похожие буквы (l/I/1, O/0) прощаются
+  let m2=s.match(/^(MZ2|MJ2)[.,:]?(.+?)[.,:]([0-9A-Fa-f]{6})$/i);
+  if(m2){ const body=b32n(m2[2]), tag=m2[1].toUpperCase();
+    if(fnv(body+SALT).slice(0,6).toUpperCase()!==m2[3].toUpperCase()) return {err:'Код изменён или повреждён — проверка не пройдена.'};
+    try{ let u=b32d(body); if(tag==='MZ2') u=await zip(u,false); m=['',tag,null]; var arr2=JSON.parse(new TextDecoder().decode(u)); }catch(e){ return {err:'Код повреждён — попроси прислать его ещё раз целиком.'}; }
+    return decodeArr(arr2); }
   m=s.match(/^(MZ|MJ)\.([A-Za-z0-9_-]+)\.([0-9a-f]{6})$/);
-  if(!m) return {err:'Это не код результата. Он начинается с «MZ.» (или «PPO1.» у старых).'};
+  if(!m) return {err:'Это не код результата. Он начинается с «MZ2.» (или «MZ.» у старых).'};
   if(fnv(m[2]+SALT).slice(0,6)!==m[3]) return {err:'Код изменён или повреждён — проверка не пройдена.'};
   let arr; try{ let u=b64dB(m[2]); if(m[1]==='MZ') u=await zip(u,false); arr=JSON.parse(new TextDecoder().decode(u)); }catch(e){ return {err:'Код повреждён — попроси прислать его ещё раз целиком.'}; }
+  return decodeArr(arr);
+}
+function decodeArr(arr){
   const [ver,tt,x,em,n,dm,v,sc,tot,A]=arr; const pre=tt==='P'?'':tt+':'; let calc=0;
   const a=A.map(it=>{ let id,q,val;
     if(it[0]<0){ const nm=GEN_KEYS[-it[0]-1]; id='g:'+nm+':'+b64e(JSON.stringify(it[1])); q=qById(id); val=it[2]; }
@@ -346,9 +359,10 @@ async function loadBanks(ks){ if(BKs===ks) return;
   BANK=o.P; V_BANK=o.V; U_BANK=o.U; TESTS.P.bank=BANK; TESTS.V.bank=V_BANK; TESTS.U.bank=U_BANK; BKs=ks; }
 const NOW=()=>Date.now();
 const b36=n=>n.toString(36).toUpperCase();
-function makeAccess(t,mins){ const exp=b36(Math.floor(NOW()/60000)+mins).padStart(6,'0'); let k=''; for(let i=0;i<4;i++) k+=b36(ri(0,35)); const body=t+exp+k; const sum=fnv(body+SALT).slice(0,6).toUpperCase(); if(!BKs) throw new Error('Вопросы экзаменов ещё не загрузились — обнови панель и попробуй снова.'); return {code:t+'-'+exp+'-'+k+'-'+sum+'.'+BKs,k,exp:parseInt(exp,36)*60000}; }
+function makeAccess(t,mins){ const exp=b36(Math.floor(NOW()/60000)+mins).padStart(6,'0'); let k=''; for(let i=0;i<4;i++) k+=b36(ri(0,35)); const body=t+exp+k; const sum=fnv(body+SALT).slice(0,6).toUpperCase(); if(!BKs) throw new Error('Вопросы экзаменов ещё не загрузились — обнови панель и попробуй снова.'); return {code:t+'-'+exp+'-'+k+'-'+sum+'.'+b32e(bkU8(BKs)),k,exp:parseInt(exp,36)*60000}; }
 function readAccess(c){
-  const raw=String(c).trim(), dot=raw.indexOf('.'), key=dot>0?raw.slice(dot+1).replace(/[^0-9A-Za-z_-]/g,''):'';
+  const raw=String(c).trim().replace(/[\s`*~|]+/g,''), dot=raw.indexOf('.'); let key=dot>0?raw.slice(dot+1).replace(/[^0-9A-Za-z_-]/g,''):'';
+  if(key && b32n(key).length===26){ try{ key=bkB64(b32d(key)); }catch(e){} } // новый формат ключа (base32)
   const x=(dot>0?raw.slice(0,dot):raw).toUpperCase().replace(/[^0-9A-Z]/g,'');
   if(x.length!==17) return {err:'Код допуска выглядит так: P-XXXXXX-XXXX-XXXXXX'};
   const t=x[0], exp=x.slice(1,7), k=x.slice(7,11), sum=x.slice(11);
